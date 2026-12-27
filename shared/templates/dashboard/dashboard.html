@@ -1,260 +1,291 @@
 {% extends 'base/base_dash.html' %}
 {% load static %}
 
-{% block subtitle %}
-  Dashboard
-{% endblock %}
-
-{% block style %}
-  .card-gradient-primary { background: linear-gradient(45deg, #028cc7, #007bff); } .card-gradient-warning { background: linear-gradient(45deg, #ffc107, #e0a800); } .card-gradient-success { background: linear-gradient(45deg, #28a745, #1e7e34); } .card-gradient-danger { background: linear-gradient(45deg, #dc3545, #bd2130); }
-
-  .hover-lift-lg { transition: transform 0.3s ease-out, box-shadow 0.3s ease-out; }
-
-  .hover-lift-lg:hover { transform: translateY(-8px); box-shadow: 0 1rem 2rem rgba(0, 0, 0, 0.2); }
-
-  .swal2-actions { display: flex; gap: 10px; justify-content: center; }
-{% endblock %}
+{% block subtitle %} | Dashboard{% endblock %}
 
 {% block main %}
   {% include 'partials/messages/_messages.html' %}
   <main>
     <div class="container-fluid px-4">
-      <h1 class="mt-4">Dashboard</h1>
-      <hr />
-      <div class="row mt-4">
-        <div class="col-xl-3 col-md-6 mb-4">
-          <div class="card border-0 shadow-lg h-100 card-gradient-primary hover-lift-lg">
-            <div class="card-body text-white">
-              <div class="d-flex align-items-center">
-                <i class="fas fa-tasks fa-3x me-3 opacity-75"></i>
-                <div>
-                  <h5 class="card-title mb-0">Tarefas à fazer</h5>
-                  <div class="display-6 fw-bold">{{todo|length}}</div>
-                </div>
-              </div>
-            </div>
-          </div>
+      <!-- Page Header -->
+      <div class="tf-page-header">
+        <div>
+          <h1 class="tf-page-title">Olá, {{ request.user.first_name|default:request.user.username }}!</h1>
+          <p class="tf-page-subtitle">Aqui está o resumo das suas tarefas e espaços de trabalho.</p>
         </div>
-
-        <div class="col-xl-3 col-md-6 mb-4">
-          <div class="card border-0 shadow-lg h-100 card-gradient-warning hover-lift-lg">
-            <div class="card-body text-white">
-              <div class="d-flex align-items-center">
-                <i class="fas fa-hourglass-half fa-3x me-3 opacity-75"></i>
-                <div>
-                  <h5 class="card-title mb-0">Tarefas em andamento</h5>
-                  <div class="display-6 fw-bold">{{in_progress|length}}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="col-xl-3 col-md-6 mb-4">
-          <div class="card border-0 shadow-lg h-100 card-gradient-danger hover-lift-lg">
-            <div class="card-body text-white">
-              <div class="d-flex align-items-center">
-                <i class="fas fa-pause-circle fa-3x me-3 opacity-75"></i>
-                <div>
-                  <h5 class="card-title mb-0">Tarefas pausadas</h5>
-                  <div class="display-6 fw-bold">{{paused|length}}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="col-xl-3 col-md-6 mb-4">
-          <div class="card border-0 shadow-lg h-100 card-gradient-success hover-lift-lg">
-            <div class="card-body text-white">
-              <div class="d-flex align-items-center">
-                <i class="fas fa-check-circle fa-3x me-3 opacity-75"></i>
-                <div>
-                  <h5 class="card-title mb-0">Tarefas concluídas</h5>
-                  <div class="display-6 fw-bold">{{done|length}}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="row mt-5">
-        <div class="d-flex justify-content-end align-items-center w-100">
-          <button class="btn" data-bs-toggle="modal" data-bs-target="#modalAddWorkSpace" style="background-color: #028cc7; color: white" title="Clique para criar um novo espaço de trabalho">
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{% url 'work-space' %}" class="btn btn-tf-ghost d-inline-flex align-items-center gap-2">
+            <i class="fa-solid fa-table-columns"></i>
+            <span>Ver espaços</span>
+          </a>
+          <button type="button" class="btn btn-tf-primary" data-bs-toggle="modal" data-bs-target="#modalAddWorkSpace" title="Clique para criar um novo espaço de trabalho">
             <i class="fas fa-plus"></i>
             <span>Novo espaço de trabalho</span>
           </button>
         </div>
       </div>
 
-      <div class="row mt-5">
-          <div class="col-lg-4 mb-4">
-              <div class="card border-0 shadow-sm h-100 p-4">
-                  <h5 class="card-title text-center text-secondary mb-4">Tarefas por Prioridade</h5>
-                  <div style="position: relative; height: 300px; width: 100%;">
-                      <canvas id="priorityChart"></canvas>
-                  </div>
+      <!-- KPI Cards -->
+      <div class="row g-4 mb-4">
+        <div class="col-xl-3 col-sm-6">
+          <div class="tf-kpi-card kpi-todo h-100">
+            <div class="d-flex align-items-center justify-content-between">
+              <div>
+                <div class="tf-kpi-label mb-1">À fazer</div>
+                <div class="tf-kpi-value" id="kpiTodo">{{ todo_count }}</div>
               </div>
+              <div class="tf-kpi-icon">
+                <i class="fa-solid fa-list-check"></i>
+              </div>
+            </div>
           </div>
+        </div>
 
-          <div class="col-lg-8 mb-4">
-              <div class="card border-0 shadow-sm h-100 p-4">
-                  <h5 class="card-title text-center text-secondary mb-4">Tarefas por Espaço de Trabalho</h5>
-                  <div style="position: relative; height: 300px; width: 100%;">
-                      <canvas id="workspaceChart"></canvas>
-                  </div>
+        <div class="col-xl-3 col-sm-6">
+          <div class="tf-kpi-card kpi-progress h-100">
+            <div class="d-flex align-items-center justify-content-between">
+              <div>
+                <div class="tf-kpi-label mb-1">Em andamento</div>
+                <div class="tf-kpi-value" id="kpiProgress">{{ in_progress_count }}</div>
               </div>
+              <div class="tf-kpi-icon">
+                <i class="fa-solid fa-spinner"></i>
+              </div>
+            </div>
           </div>
+        </div>
+
+        <div class="col-xl-3 col-sm-6">
+          <div class="tf-kpi-card kpi-paused h-100">
+            <div class="d-flex align-items-center justify-content-between">
+              <div>
+                <div class="tf-kpi-label mb-1">Pausadas</div>
+                <div class="tf-kpi-value" id="kpiPaused">{{ paused_count }}</div>
+              </div>
+              <div class="tf-kpi-icon">
+                <i class="fa-solid fa-circle-pause"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-3 col-sm-6">
+          <div class="tf-kpi-card kpi-done h-100">
+            <div class="d-flex align-items-center justify-content-between">
+              <div>
+                <div class="tf-kpi-label mb-1">Concluídas</div>
+                <div class="tf-kpi-value" id="kpiDone">{{ done_count }}</div>
+              </div>
+              <div class="tf-kpi-icon">
+                <i class="fa-solid fa-circle-check"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Overall Completion Progress -->
+      <div class="tf-card p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div>
+            <h6 class="mb-0 fw-bold">Taxa de Conclusão Geral</h6>
+            <small class="text-muted" id="completionSummary">Calculando progresso...</small>
+          </div>
+          <span class="tf-badge tf-badge-medium fs-6" id="completionPercent">0%</span>
+        </div>
+        <div class="progress rounded-pill" style="height: 10px; background-color: var(--tf-bg);">
+          <div id="completionBar" class="progress-bar rounded-pill" role="progressbar"
+               style="width: 0%; background: linear-gradient(90deg, var(--tf-primary), var(--tf-success)); transition: width 0.6s ease;"
+               aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <div class="tf-card p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <h5 class="mb-0 fs-6 fw-bold">Tarefas Ativas por Prioridade</h5>
+                <small class="text-muted">Excluindo tarefas concluídas</small>
+              </div>
+              <span class="tf-badge tf-badge-neutral"><i class="fa-solid fa-chart-pie"></i></span>
+            </div>
+            <div class="position-relative flex-grow-1 d-flex align-items-center justify-content-center" style="min-height: 290px;">
+              <canvas id="priorityChart"></canvas>
+              <div id="priorityEmpty" class="text-center text-muted d-none">
+                <i class="fa-regular fa-folder-open fa-2x mb-2 opacity-50"></i>
+                <p class="mb-0 small">Nenhuma tarefa pendente para exibir.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="tf-card p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <h5 class="mb-0 fs-6 fw-bold">Tarefas por Espaço de Trabalho</h5>
+                <small class="text-muted">Distribuição total por workspace ativo</small>
+              </div>
+              <span class="tf-badge tf-badge-neutral"><i class="fa-solid fa-chart-column"></i></span>
+            </div>
+            <div class="position-relative flex-grow-1 d-flex align-items-center justify-content-center" style="min-height: 290px;">
+              <canvas id="workspaceChart"></canvas>
+              <div id="workspaceEmpty" class="text-center text-muted d-none">
+                <i class="fa-regular fa-folder-open fa-2x mb-2 opacity-50"></i>
+                <p class="mb-0 small">Crie um espaço de trabalho e adicione tarefas para ver o gráfico.</p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </main>
 
-  <div class="modal fade" id="modalAddWorkSpace" tabindex="-1" aria-labelledby="modalAddEspacoTrabalhoLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        <div class="modal-header bg-light p-4 rounded-top-4 border-bottom-0">
-          <h5 class="modal-title fw-bold text-secondary" id="modalAddEspacoTrabalhoLabel">Criar Espaço de Trabalho</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  <!-- Modal: Novo Espaço de Trabalho -->
+  <div class="modal fade" id="modalAddWorkSpace" tabindex="-1" aria-labelledby="modalAddWorkSpaceLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalAddWorkSpaceLabel">
+            <i class="fa-solid fa-folder-plus me-2" style="color: var(--tf-primary);"></i>Criar Espaço de Trabalho
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
-        <div class="modal-body p-4">
+        <div class="modal-body">
           <form method="post" action="{% url 'work-space' %}">
             {% csrf_token %}
             <div class="mb-3">
-              <label for="idTitleLabel" class="form-label fw-semibold">Título do Espaço de Trabalho:</label>
-              <input type="text" class="form-control form-control-lg" id="idTitle" name="title" placeholder="Ex: Projeto X, Tarefas Diárias, etc." required />
+              <label for="idTitle" class="form-label">Título do Espaço de Trabalho</label>
+              <input type="text" class="form-control form-control-lg" id="idTitle" name="title"
+                     placeholder="Ex: Projeto Alpha, Tarefas Diárias..." required />
             </div>
 
-            <div class="modal-footer px-0 pb-0 pt-4 border-top-0">
-              <button type="button" class="btn btn-outline-secondary px-4 me-2" data-bs-dismiss="modal">Cancelar</button>
-              <button type="submit" class="btn px-4" style="background-color: #028cc7; color: white">Salvar</button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal fade" id="modalEditarWorkSpace" tabindex="-1" aria-labelledby="modalAddEspacoTrabalhoLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        <div class="modal-header bg-light p-4 rounded-top-4 border-bottom-0">
-          <h5 class="modal-title fw-bold text-secondary" id="modalAddEspacoTrabalhoLabel">Editar Espaço de Trabalho</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-
-        <div class="modal-body p-4">
-          <form id="formEditarWorkSpace" method="post" action="">
-            {% csrf_token %}
-            <div class="mb-3">
-              <label for="id_titulo" class="form-label fw-semibold">Título do Espaço de Trabalho:</label>
-              <input type="text" class="form-control form-control-lg" id="idTituloUpdate" name="titulo_update" placeholder="Ex: Projeto X, Tarefas Diárias, etc." required />
-            </div>
-
-            <div class="modal-footer px-0 pb-0 pt-4 border-top-0">
-              <button type="button" class="btn btn-outline-secondary px-4 me-2" data-bs-dismiss="modal">Cancelar</button>
-              <button type="submit" class="btn px-4" style="background-color: #028cc7; color: white;">Salvar</button>
+            <div class="d-flex justify-content-end gap-2 pt-3">
+              <button type="button" class="btn btn-tf-ghost" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-tf-primary">Salvar</button>
             </div>
           </form>
         </div>
       </div>
     </div>
   </div>
+{% endblock %}
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
+{% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
   <script>
-    function editarWorkSpace(work_space_id) {
-        const formEditarWorkSpace = document.getElementById('formEditarWorkSpace');
-        formEditarWorkSpace.action = `/workspace/${work_space_id}/update/`;
+    (function () {
+      // Progress calculation
+      const todoCount = Number('{{ todo_count }}') || 0;
+      const progressCount = Number('{{ in_progress_count }}') || 0;
+      const pausedCount = Number('{{ paused_count }}') || 0;
+      const doneCount = Number('{{ done_count }}') || 0;
+      const totalTasks = todoCount + progressCount + pausedCount + doneCount;
+      const pct = totalTasks > 0 ? Math.round((doneCount / totalTasks) * 100) : 0;
 
-        const modalElement = document.getElementById('modalEditarWorkSpace');
-        const modal = new bootstrap.Modal(modalElement);
-        modal.show();
-    }
+      document.getElementById('completionPercent').textContent = pct + '%';
+      document.getElementById('completionSummary').textContent = totalTasks > 0
+        ? `${doneCount} de ${totalTasks} tarefa(s) concluída(s)`
+        : 'Nenhuma tarefa cadastrada ainda.';
+      const bar = document.getElementById('completionBar');
+      bar.style.width = pct + '%';
+      bar.setAttribute('aria-valuenow', pct);
 
-    function confirmDelete(event, work_space_id) {
-        event.preventDefault();
+      // Chart data
+      const rawPriorityLabels = {{ priority_labels|safe }};
+      const priorityValues = {{ priority_values|safe }};
+      const workspaceLabels = {{ workspace_labels|safe }};
+      const workspaceValues = {{ workspace_values|safe }};
 
-        Swal.fire({
-            title: 'Tem certeza?',
-            text: "Você realmente deseja excluir este espaço de trabalho?",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#028cc7',
-            cancelButtonColor: 'red',
-            confirmButtonText: 'Sim, excluir!',
-            cancelButtonText: 'Cancelar',
-            buttonsStyling: true
-        }).then((result) => {
-            if (result.isConfirmed) {
-                const form = event.target.closest('form');
-                form.action = `/workspace/${work_space_id}/delete/`;
-                form.submit();
-            }
-        });
-    }
-  </script>
+      const priorityMap = {
+        Low: { label: 'Baixa', color: '#10b981' },
+        Medium: { label: 'Média', color: '#0ea5e9' },
+        High: { label: 'Alta', color: '#f59e0b' },
+        Urgent: { label: 'Urgente', color: '#ef4444' }
+      };
 
-  <script>
-    const priorityLabels = {{ priority_labels|safe }};
-    const priorityValues = {{ priority_values|safe }};
+      const priorityCanvas = document.getElementById('priorityChart');
+      if (rawPriorityLabels.length > 0) {
+        const translatedLabels = rawPriorityLabels.map(k => (priorityMap[k] ? priorityMap[k].label : k));
+        const priorityColors = rawPriorityLabels.map(k => (priorityMap[k] ? priorityMap[k].color : '#6366f1'));
 
-    const workspaceLabels = {{ workspace_labels|safe }};
-    const workspaceValues = {{ workspace_values|safe }};
-
-    const ctxPriority = document.getElementById('priorityChart').getContext('2d');
-    new Chart(ctxPriority, {
-        type: 'doughnut',
-        data: {
-            labels: priorityLabels,
+        new Chart(priorityCanvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: translatedLabels,
             datasets: [{
-                data: priorityValues,
-                backgroundColor: ['#EF4444', '#F97316', '#3B82F6', '#10B981', '#8B5CF6'],
-                borderWidth: 1
+              data: priorityValues,
+              backgroundColor: priorityColors,
+              borderColor: '#ffffff',
+              borderWidth: 3,
+              hoverOffset: 6
             }]
-        },
-        options: {
+          },
+          options: {
             responsive: true,
             maintainAspectRatio: false,
+            cutout: '66%',
             plugins: {
-                legend: {
-                    position: 'bottom',
+              legend: {
+                position: 'bottom',
+                labels: {
+                  usePointStyle: true,
+                  padding: 18,
+                  font: { family: "'Plus Jakarta Sans', sans-serif", size: 12, weight: '600' }
                 }
+              }
             }
-        }
-    });
+          }
+        });
+      } else {
+        priorityCanvas.classList.add('d-none');
+        document.getElementById('priorityEmpty').classList.remove('d-none');
+      }
 
-    const ctxWorkspace = document.getElementById('workspaceChart').getContext('2d');
-    new Chart(ctxWorkspace, {
-        type: 'bar',
-        data: {
+      const workspaceCanvas = document.getElementById('workspaceChart');
+      if (workspaceLabels.length > 0) {
+        new Chart(workspaceCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
             labels: workspaceLabels,
             datasets: [{
-                label: 'Quantidade de Tarefas Ativas',
-                data: workspaceValues,
-                backgroundColor: '#028cc7',
-                borderRadius: 4
+              label: 'Tarefas',
+              data: workspaceValues,
+              backgroundColor: 'rgba(2, 132, 199, 0.85)',
+              hoverBackgroundColor: '#0284c7',
+              borderRadius: 8,
+              maxBarThickness: 48
             }]
-        },
-        options: {
+          },
+          options: {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        stepSize: 1
-                    }
+              x: {
+                grid: { display: false },
+                ticks: { font: { family: "'Plus Jakarta Sans', sans-serif", size: 12 } }
+              },
+              y: {
+                beginAtZero: true,
+                grid: { color: '#f1f5f9' },
+                ticks: {
+                  stepSize: 1,
+                  font: { family: "'Plus Jakarta Sans', sans-serif", size: 12 }
                 }
+              }
             },
             plugins: {
-                legend: {
-                    display: false
-                }
+              legend: { display: false }
             }
-        }
-    });
-</script>
-{% endblock %}
+          }
+        });
+      } else {
+        workspaceCanvas.classList.add('d-none');
+        document.getElementById('workspaceEmpty').classList.remove('d-none');
+      }
+    })();
+  </script>
+{% endblock extra_js %}

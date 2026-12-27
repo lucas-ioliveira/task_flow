@@ -1,76 +1,83 @@
 {% extends "base/base.html" %}
 {% load static %}
 
-{% block subtitle %}Login{% endblock subtitle %}
-
-{% block style %}
-
-    body {
-        background-color: #eaecf4 !important;
-    }
-
-  button {
-        background-color: #028cc7 !important;
-        color: white !important;
-    }
-
-    button:hover {
-        background-color: #027bb3 !important;
-        color: white !important;
-
-    }
-
-{% endblock style %}
-
-
-<body class="bg-gray-200">
+{% block subtitle %} | Login{% endblock subtitle %}
+{% block body_class %}tf-auth-body{% endblock body_class %}
 
 {% block content %}
+  {% include "partials/messages/_messages.html" %}
 
-    <div class="container">
-        <br><br>
-        {% include "partials/messages/_messages.html" %}
-    
-        <!-- Linha centralizada -->
-        <div class="row justify-content-center align-items-center mt-5">
-            <div class="col-xl-10 col-lg-12 col-md-9">
-                <div class="card o-hidden border-0 shadow-lg my-5">
-                    <div class="card-body p-0">
-                        <!-- Dividindo a linha em duas colunas -->
-                        <div class="row no-gutters border rounded-3">
-                            <!-- Coluna da imagem -->
-                            <div class="col-lg-6 d-flex align-items-center justify-content-center">
-                                <img src="{% static 'assets/img/presentation.png' %}" alt="Login Image" class="img-fluid" style="max-height: 350px;">
-                            </div>
-                            <!-- Coluna do formulário -->
-                            <div class="col-lg-6">
-                                <div class="p-5">
-                                    <div class="text-center">
-                                        <h1 class="h4 text-gray-900 mb-4">Login</h1>
-                                    </div>
-                                    <form class="user" method="POST" action="{% url 'login' %}">
-                                        {% csrf_token %}
-                                        <div class="form-group">
-                                            <input type="text" class="form-control form-control-user"
-                                                placeholder="Entre com seu usuário..." name="username" required>
-                                        </div>
-                                        <div class="form-group">
-                                            <input type="password" class="form-control form-control-user"
-                                                placeholder="Senha" name="password" required>
-                                        </div>
-                                        <button type="submit" class="btn btn-primary btn-user btn-block">Entrar</button>
-                                    </form>
-                                    <hr>
-                                    <div class="text-center">
-                                        <a class="small" href="{% url 'register' %}">Criar uma conta!</a>
-                                    </div>
-                                </div>
-                            </div> <!-- Fim da coluna do formulário -->
-                        </div> <!-- Fim da linha -->
-                    </div>
-                </div>
-            </div>
+  <div class="tf-auth-card">
+    <div class="row g-0">
+      <!-- Visual Side -->
+      <div class="col-lg-6 d-none d-lg-flex tf-auth-visual">
+        <div>
+          <div class="d-inline-flex align-items-center gap-2 mb-4">
+            <span class="tf-brand-icon">
+              <i class="fa-solid fa-layer-group"></i>
+            </span>
+            <span class="fs-5 fw-bold text-white">TaskFlow</span>
+          </div>
+          <h2 class="text-white fw-bold mb-3" style="font-size: 1.75rem;">Organize suas tarefas com clareza e foco.</h2>
+          <p class="text-white-50 mb-0">Gerencie espaços de trabalho, acompanhe o progresso no Kanban e visualize métricas em tempo real.</p>
         </div>
+
+        <div class="text-center my-4 position-relative" style="z-index: 1;">
+          <img src="{% static 'assets/img/presentation.png' %}" alt="Ilustração TaskFlow" class="img-fluid rounded-3" style="max-height: 240px; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.25));">
+        </div>
+
+        <div class="small text-white-50 position-relative" style="z-index: 1;">
+          &copy; {% now 'Y' %} TaskFlow &middot; Gestão ágil de projetos
+        </div>
+      </div>
+
+      <!-- Form Side -->
+      <div class="col-lg-6 d-flex align-items-center">
+        <div class="tf-auth-form-wrap w-100">
+          <div class="d-flex d-lg-none align-items-center gap-2 mb-4">
+            <span class="tf-brand-icon">
+              <i class="fa-solid fa-layer-group"></i>
+            </span>
+            <span class="fs-5 fw-bold text-dark">TaskFlow</span>
+          </div>
+
+          <h1 class="h3 fw-bold mb-1">Bem-vindo de volta</h1>
+          <p class="text-muted mb-4">Entre com suas credenciais para acessar sua conta.</p>
+
+          <form method="POST" action="{% url 'login' %}">
+            {% csrf_token %}
+
+            <div class="mb-3">
+              <label for="loginUsername" class="form-label">Usuário</label>
+              <input type="text" class="form-control form-control-lg" id="loginUsername"
+                     placeholder="Digite seu nome de usuário" name="username" autocomplete="username" required autofocus>
+            </div>
+
+            <div class="mb-4">
+              <label for="loginPassword" class="form-label">Senha</label>
+              <div class="tf-input-icon-group">
+                <input type="password" class="form-control form-control-lg" id="loginPassword"
+                       placeholder="Digite sua senha" name="password" autocomplete="current-password" required>
+                <button type="button" class="tf-password-toggle" data-toggle-password="loginPassword" aria-label="Mostrar ou ocultar senha">
+                  <i class="fa-regular fa-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-tf-primary btn-lg w-100 py-2">
+              <span>Entrar</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </form>
+
+          <hr class="my-4 opacity-25">
+
+          <div class="text-center small text-muted">
+            Ainda não tem uma conta?
+            <a class="fw-semibold text-decoration-none" style="color: var(--tf-primary);" href="{% url 'register' %}">Criar conta agora</a>
+          </div>
+        </div>
+      </div>
     </div>
-    
+  </div>
 {% endblock content %}

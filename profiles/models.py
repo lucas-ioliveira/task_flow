@@ -1,11 +1,11 @@
-from django.db import models
 from django.contrib.auth.models import User
+from django.db import models
 
 from shared.models import Base
 
 
 class ContactDetails(Base):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, verbose_name='Usuário')
+    user = models.OneToOneField(User, on_delete=models.CASCADE, verbose_name='Usuário')
     phone = models.CharField(max_length=20, verbose_name='Telefone')
     cep = models.CharField(max_length=8, verbose_name='CEP')
     address = models.CharField(max_length=255, verbose_name='Logradouro')

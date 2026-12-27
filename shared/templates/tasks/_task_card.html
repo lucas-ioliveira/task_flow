@@ -1,0 +1,76 @@
+<div class="tf-task-card priority-{{ task.priority }}"
+     draggable="true"
+     data-task-id="{{ task.id }}"
+     data-title="{{ task.title }}"
+     data-description="{{ task.description|default:'' }}"
+     data-priority="{{ task.priority }}"
+     data-status="{{ task.status }}"
+     data-workspace="{{ task.work_space.title }}"
+     data-created="{{ task.created_at|date:'d/m/Y H:i' }}"
+     data-completed="{{ task.completed_at|date:'d/m/Y H:i'|default:'Não concluído' }}">
+
+  <div class="d-flex justify-content-between align-items-center gap-2">
+    {% if task.priority == 'Low' %}
+      <span class="tf-badge tf-badge-low"><i class="fa-solid fa-arrow-down"></i> Baixa</span>
+    {% elif task.priority == 'Medium' %}
+      <span class="tf-badge tf-badge-medium"><i class="fa-solid fa-minus"></i> Média</span>
+    {% elif task.priority == 'High' %}
+      <span class="tf-badge tf-badge-high"><i class="fa-solid fa-arrow-up"></i> Alta</span>
+    {% elif task.priority == 'Urgent' %}
+      <span class="tf-badge tf-badge-urgent"><i class="fa-solid fa-fire"></i> Urgente</span>
+    {% endif %}
+
+    <span class="text-muted" style="font-size: 0.72rem;" title="Criado em {{ task.created_at|date:'d/m/Y H:i' }}">
+      <i class="fa-regular fa-clock me-1"></i>{{ task.created_at|date:'d/m' }}
+    </span>
+  </div>
+
+  <div class="tf-task-title">{{ task.title }}</div>
+
+  {% if task.description %}
+    <div class="tf-task-desc">{{ task.description }}</div>
+  {% endif %}
+
+  <div class="tf-task-footer">
+    <span class="text-muted" style="font-size: 0.72rem;" title="Arraste para mover de coluna">
+      <i class="fa-solid fa-grip-vertical opacity-50"></i>
+    </span>
+
+    <div class="tf-task-actions">
+      <button type="button"
+        class="tf-icon-btn btn-view"
+        title="Detalhes"
+        aria-label="Ver detalhes da tarefa"
+        onclick="detalhesTask(this)">
+        <i class="fa-solid fa-eye"></i>
+      </button>
+
+      <button type="button"
+        class="tf-icon-btn btn-status"
+        title="Alterar status"
+        aria-label="Alterar status da tarefa"
+        onclick="updateStatusTask(this)">
+        <i class="fa-solid fa-arrow-right-arrow-left"></i>
+      </button>
+
+      <button type="button"
+        class="tf-icon-btn btn-edit"
+        title="Editar"
+        aria-label="Editar tarefa"
+        onclick="updateTask(this)">
+        <i class="fa-solid fa-pen"></i>
+      </button>
+
+      <form method="POST" class="d-inline-flex" action="{% url 'task-delete' task.id %}">
+        {% csrf_token %}
+        <button type="button"
+          class="tf-icon-btn btn-delete"
+          title="Excluir"
+          aria-label="Excluir tarefa"
+          onclick="confirmDelete(event, this)">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,31 +1,30 @@
 {% if messages %}
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            const Toast = Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3500,
+                timerProgressBar: true,
+                didOpen: (toast) => {
+                    toast.addEventListener('mouseenter', Swal.stopTimer);
+                    toast.addEventListener('mouseleave', Swal.resumeTimer);
+                }
+            });
+
             {% for message in messages %}
-                {% if message.tags == "success" %}
-                    var icon = "success";
-                    var title = "Sucesso!";
-                {% elif message.tags == "error" %}
-                    var icon = "error";
-                    var title = "Erro!";
-                {% elif message.tags == "info" %}
-                    var icon = "info";
-                    var title = "Informação";
-                {% elif message.tags == "warning" %}
-                    var icon = "warning";
-                    var title = "Atenção!";
+                {% if "success" in message.tags %}
+                    Toast.fire({ icon: 'success', title: '{{ message|escapejs }}' });
+                {% elif "error" in message.tags %}
+                    Toast.fire({ icon: 'error', title: '{{ message|escapejs }}' });
+                {% elif "warning" in message.tags %}
+                    Toast.fire({ icon: 'warning', title: '{{ message|escapejs }}' });
+                {% elif "info" in message.tags %}
+                    Toast.fire({ icon: 'info', title: '{{ message|escapejs }}' });
                 {% else %}
-                    var icon = "question";
-                    var title = "Aviso!";
+                    Toast.fire({ icon: 'info', title: '{{ message|escapejs }}' });
                 {% endif %}
-                
-                Swal.fire({
-                    title: title,
-                    text: '{{ message }}',
-                    icon: icon,
-                    confirmButtonText: 'Fechar',
-                    confirmButtonColor: '#028cc7'
-                });
             {% endfor %}
         });
     </script>

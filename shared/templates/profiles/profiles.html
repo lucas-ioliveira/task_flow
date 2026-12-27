@@ -1,134 +1,143 @@
 {% extends 'base/base_dash.html' %}
 {% load formatter %}
-
 {% load static %}
 
-{% block subtitle %}
-  Profile
-{% endblock %}
-
-{% block style %}
-  html, body { background: #e9ecef; } .swal2-actions { display: flex; gap: 10px; justify-content: center; }
-{% endblock %}
+{% block subtitle %} | Perfil{% endblock %}
 
 {% block main %}
   {% include 'partials/messages/_messages.html' %}
 
   <div class="container-fluid px-4">
-    <div class="d-flex justify-content-between align-items-center w-100">
-      <h1 class="mt-4 mb-4">Perfil</h1>
+    <!-- Header -->
+    <div class="tf-page-header">
+      <div>
+        <h1 class="tf-page-title">Meu Perfil</h1>
+        <p class="tf-page-subtitle">Gerencie suas informações pessoais, dados de contato e segurança da conta.</p>
+      </div>
     </div>
-    <hr class="mb-4" />
 
-    <div class="container py-5">
-      <div class="row justify-content-center">
-        <div class="col-md-9">
-          <div class="card shadow-lg border-0 rounded-4 mb-4">
-            <div class="card-header bg-light p-4 rounded-top-4 border-bottom-0 d-flex justify-content-between align-items-center">
-              <h5 class="modal-title fw-bold text-secondary">Informações de Acesso</h5>
-              <button type="button" class="btn btn-outline-secondary btn-sm px-3" 
-                data-bs-toggle="modal" 
-                data-bs-target="#modalUpdatePassword">
-                <i class="fa-solid fa-pen"></i>
-              </button>
+    <div class="row g-4">
+      <!-- Left Profile Summary Card -->
+      <div class="col-lg-4">
+        <div class="tf-card p-4 text-center">
+          <div class="d-flex justify-content-center mb-3">
+            <div class="tf-avatar tf-avatar-lg">
+              {{ user.first_name|default:user.username|slice:":1"|upper }}
             </div>
-            <div class="card-body p-4">
-              <div class="row g-3">
-                <div class="col-sm-4">
-                  <p class="mb-1 fw-semibold">Usuário:</p>
-                  <span class="text-muted">{{ user.username }}</span>
-                </div>
-                <div class="col-sm-4">
-                  <p class="mb-1 fw-semibold">Data de Cadastro:</p>
-                  <span class="text-muted">{{ user.date_joined|date:'d/m/Y' }}</span>
-                </div>
-                <div class="col-sm-4">
-                  <p class="mb-1 fw-semibold">Último Login:</p>
-                  <span class="text-muted">{{ user.last_login|date:'d/m/Y H:i' }}</span>
-                </div>
+          </div>
+          <h4 class="fw-bold mb-1">{{ user.get_full_name|default:user.username }}</h4>
+          <p class="text-muted small mb-3">@{{ user.username }}</p>
+
+          <div class="d-grid gap-2 mb-4">
+            <button type="button" class="btn btn-tf-primary btn-sm"
+                    data-bs-toggle="modal" data-bs-target="#modalUpdatePassword">
+              <i class="fa-solid fa-key"></i>
+              <span>Alterar senha</span>
+            </button>
+          </div>
+
+          <div class="text-start border-top pt-3 small">
+            <div class="d-flex justify-content-between py-2 border-bottom">
+              <span class="text-muted">E-mail</span>
+              <span class="fw-semibold text-truncate ms-2">{{ user.email|default:'Não informado' }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2 border-bottom">
+              <span class="text-muted">Membro desde</span>
+              <span class="fw-semibold">{{ user.date_joined|date:'d/m/Y' }}</span>
+            </div>
+            <div class="d-flex justify-content-between py-2">
+              <span class="text-muted">Último acesso</span>
+              <span class="fw-semibold">{{ user.last_login|date:'d/m/Y H:i'|default:'-' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Details Column -->
+      <div class="col-lg-8 d-flex flex-column gap-4">
+        <!-- Personal Information -->
+        <div class="tf-card">
+          <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+              <h5 class="mb-0 fs-6 fw-bold">Informações Pessoais</h5>
+              <small class="text-muted">Nome completo e endereço de e-mail principal</small>
+            </div>
+            <button type="button" class="btn btn-tf-ghost btn-sm d-inline-flex align-items-center gap-2"
+                    data-user-id="{{ user.id }}"
+                    data-first-name="{{ user.first_name|default:'' }}"
+                    data-last-name="{{ user.last_name|default:'' }}"
+                    data-email="{{ user.email|default:'' }}"
+                    onclick="openModalPersonalInformation(this)">
+              <i class="fa-solid fa-pen"></i>
+              <span>Editar</span>
+            </button>
+          </div>
+          <div class="p-4">
+            <div class="row g-3">
+              <div class="col-sm-4">
+                <div class="small text-muted fw-semibold">Nome</div>
+                <div class="fw-medium mt-1">{{ user.first_name|default:'Não informado' }}</div>
+              </div>
+              <div class="col-sm-4">
+                <div class="small text-muted fw-semibold">Sobrenome</div>
+                <div class="fw-medium mt-1">{{ user.last_name|default:'Não informado' }}</div>
+              </div>
+              <div class="col-sm-4">
+                <div class="small text-muted fw-semibold">E-mail</div>
+                <div class="fw-medium mt-1 text-break">{{ user.email|default:'Não informado' }}</div>
               </div>
             </div>
           </div>
+        </div>
 
-          <div class="card shadow-lg border-0 rounded-4 mb-4">
-            <div class="card-header bg-light p-4 rounded-top-4 border-bottom-0 d-flex justify-content-between align-items-center">
-              <h5 class="modal-title fw-bold text-secondary">Informações Pessoais</h5>
-              <button type="button" class="btn btn-outline-secondary btn-sm px-3" 
-                onclick="openModalPersonalInformation({
-                  user_id: '{{user.id}}',
-                  first_name: '{{ user.first_name|default:'Não informado' }}',
-                  last_name: '{{ user.last_name|default:'Não informado' }}',
-                  email: '{{ user.email|default:'Não informado' }}'
-                })">
-                <i class="fa-solid fa-pen"></i>
-              </button>
+        <!-- Contact Details -->
+        <div class="tf-card">
+          <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+              <h5 class="mb-0 fs-6 fw-bold">Informações de Contato e Endereço</h5>
+              <small class="text-muted">Telefone e endereço com busca automática por CEP</small>
             </div>
-            <div class="card-body p-4">
-              <div class="row g-3">
-                <div class="col-sm-4">
-                  <p class="mb-1 fw-semibold">Nome:</p>
-                  <span class="text-muted">{{ user.first_name|default:'Não informado' }}</span>
-                </div>
-                <div class="col-sm-4">
-                  <p class="mb-1 fw-semibold">Sobrenome:</p>
-                  <span class="text-muted">{{ user.last_name|default:'Não informado' }}</span>
-                </div>
-                <div class="col-sm-4">
-                  <p class="mb-1 fw-semibold">E-mail:</p>
-                  <span class="text-muted">{{ user.email|default:'Não informado' }}</span>
+            <button type="button" class="btn btn-tf-ghost btn-sm d-inline-flex align-items-center gap-2"
+                    data-bs-toggle="modal" data-bs-target="#modalContactDetails">
+              <i class="fa-solid fa-pen"></i>
+              <span>Editar</span>
+            </button>
+          </div>
+          <div class="p-4">
+            <div class="row g-3">
+              <div class="col-sm-4">
+                <div class="small text-muted fw-semibold">Telefone</div>
+                <div class="fw-medium mt-1">{{ contact_details.phone|format_phone|default:'Não informado' }}</div>
+              </div>
+              <div class="col-sm-4">
+                <div class="small text-muted fw-semibold">CEP</div>
+                <div class="fw-medium mt-1">{{ contact_details.cep|format_cep|default:'Não informado' }}</div>
+              </div>
+              <div class="col-sm-4">
+                <div class="small text-muted fw-semibold">Logradouro</div>
+                <div class="fw-medium mt-1">{{ contact_details.address|default:'Não informado' }}</div>
+              </div>
+              <div class="col-sm-4">
+                <div class="small text-muted fw-semibold">Número</div>
+                <div class="fw-medium mt-1">{{ contact_details.number_address|default:'Não informado' }}</div>
+              </div>
+              <div class="col-sm-4">
+                <div class="small text-muted fw-semibold">Bairro</div>
+                <div class="fw-medium mt-1">{{ contact_details.district|default:'Não informado' }}</div>
+              </div>
+              <div class="col-sm-4">
+                <div class="small text-muted fw-semibold">Cidade / UF</div>
+                <div class="fw-medium mt-1">
+                  {% if contact_details.city %}
+                    {{ contact_details.city }}{% if contact_details.state %} - {{ contact_details.state }}{% endif %}
+                  {% else %}
+                    Não informado
+                  {% endif %}
                 </div>
               </div>
-            </div>
-          </div>
-
-          <div class="card shadow-lg border-0 rounded-4">
-            <div class="card-header bg-light p-4 rounded-top-4 border-bottom-0 d-flex justify-content-between align-items-center">
-              <h5 class="modal-title fw-bold text-secondary">Informações de Contato</h5>
-              <button type="button" class="btn btn-outline-secondary btn-sm px-3" 
-                data-bs-toggle="modal" 
-                data-bs-target="#modalContactDetails">
-                <i class="fa-solid fa-pen"></i>
-              </button>
-            </div>
-            <div class="card-body p-4">
-              <div class="row g-3">
-                <div class="col-sm-4">
-                  <p class="mb-1 fw-semibold">Telefone:</p>
-                  <span class="text-muted">{{ contact_details.phone|format_phone|default:'Não informado' }}</span>
-                </div>
-                <div class="col-sm-4">
-                  <p class="mb-1 fw-semibold">CEP:</p>
-                  <span class="text-muted">{{ contact_details.cep|format_cep|default:'Não informado' }}</span>
-                </div>
-                <div class="col-sm-4">
-                  <p class="mb-1 fw-semibold">Logradouro:</p>
-                  <span class="text-muted">{{ contact_details.address|default:'Não informado' }}</span>
-                </div>
-
-                <div class="col-12 mt-4">
-                  <div class="row g-3">
-                    <div class="col-sm-4">
-                      <p class="mb-1 fw-semibold">Número:</p>
-                      <span class="text-muted">{{ contact_details.number_address|default:'Não informado' }}</span>
-                    </div>
-                    <div class="col-sm-4">
-                      <p class="mb-1 fw-semibold">Bairro:</p>
-                      <span class="text-muted">{{ contact_details.district|default:'Não informado' }}</span>
-                    </div>
-                    <div class="col-sm-4">
-                      <p class="mb-1 fw-semibold">Cidade:</p>
-                      <span class="text-muted">{{ contact_details.city|default:'Não informado' }}</span>
-                    </div>
-                    <div class="col-sm-4">
-                      <p class="mb-1 fw-semibold">UF:</p>
-                      <span class="text-muted">{{ contact_details.state|default:'Não informado' }}</span>
-                    </div>
-                    <div class="col-sm-8">
-                      <p class="mb-1 fw-semibold">Complemento:</p>
-                      <span class="text-muted">{{ contact_details.complement|default:'Não informado' }}</span>
-                    </div>
-                  </div>
-                </div>
+              <div class="col-12">
+                <div class="small text-muted fw-semibold">Complemento</div>
+                <div class="fw-medium mt-1">{{ contact_details.complement|default:'Não informado' }}</div>
               </div>
             </div>
           </div>
@@ -137,71 +146,87 @@
     </div>
   </div>
 
+  <!-- Modal: Contact Details -->
   <div class="modal fade" id="modalContactDetails" tabindex="-1" aria-labelledby="modalContactDetailsLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        <div class="modal-header bg-light p-4 rounded-top-4 border-bottom-0">
-          <h5 class="modal-title fw-bold text-secondary">Atualizar informações de contato</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalContactDetailsLabel">
+            <i class="fa-solid fa-location-dot me-2" style="color: var(--tf-primary);"></i>Atualizar Informações de Contato
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
-        <div class="modal-body p-4">
+        <div class="modal-body">
           <form method="post" action="{% url 'address-update' %}">
             {% csrf_token %}
 
             <div class="row g-3">
               <div class="col-sm-6">
-                <label for="idTitleLabel" class="form-label fw-semibold">CEP:</label>
+                <label for="idCep" class="form-label">CEP</label>
                 <div class="input-group">
-                  <input type="text" class="form-control form-control-lg" id="idCep" name="cep" placeholder="Ex: 00000-000" required />
-                  <button type="button"
-                  onclick="getAddress()"
-                    class="btn btn-outline-secondary" 
-                    id="btnSearchCep">
+                  <input type="text" class="form-control" id="idCep" name="cep"
+                         value="{{ contact_details.cep|format_cep|default:'' }}"
+                         placeholder="00000-000" maxlength="9" required />
+                  <button type="button" onclick="getAddress()" class="btn btn-tf-ghost" id="btnSearchCep" title="Buscar endereço pelo CEP">
                     <i class="fa-solid fa-magnifying-glass"></i>
                   </button>
                 </div>
               </div>
 
               <div class="col-sm-6">
-                <label for="idTitleLabel" class="form-label fw-semibold">Logradouro:</label>
-                <input type="text" class="form-control form-control-lg" id="idlogradouro" name="logradouro" placeholder="Ex: Rua X, Av. Y, etc." />
+                <label for="idTelefone" class="form-label">Telefone</label>
+                <input type="text" class="form-control" id="idTelefone" name="telefone"
+                       value="{{ contact_details.phone|format_phone|default:'' }}"
+                       placeholder="(00) 00000-0000" maxlength="15" />
               </div>
 
-              <div class="col-sm-6">
-                <label for="idTitleLabel" class="form-label fw-semibold">Número:</label>
-                <input type="text" class="form-control form-control-lg" id="idNumero" name="numero" placeholder="Ex: 00" />
+              <div class="col-sm-8">
+                <label for="idlogradouro" class="form-label">Logradouro</label>
+                <input type="text" class="form-control" id="idlogradouro" name="logradouro"
+                       value="{{ contact_details.address|default:'' }}"
+                       placeholder="Ex: Rua Exemplo, Av. Paulista" />
               </div>
 
-              <div class="col-sm-6">
-                <label for="idTitleLabel" class="form-label fw-semibold">Bairro:</label>
-                <input type="text" class="form-control form-control-lg" id="idBairro" name="bairro" placeholder="Ex: Bairro X" />
+              <div class="col-sm-4">
+                <label for="idNumero" class="form-label">Número</label>
+                <input type="text" class="form-control" id="idNumero" name="numero"
+                       value="{{ contact_details.number_address|default:'' }}"
+                       placeholder="Ex: 123" />
               </div>
 
-              <div class="col-sm-6">
-                <label for="idTitleLabel" class="form-label fw-semibold">Cidade:</label>
-                <input type="text" class="form-control form-control-lg" id="idcidade" name="cidade" placeholder="Ex: Cidade X" />
+              <div class="col-sm-5">
+                <label for="idBairro" class="form-label">Bairro</label>
+                <input type="text" class="form-control" id="idBairro" name="bairro"
+                       value="{{ contact_details.district|default:'' }}"
+                       placeholder="Ex: Centro" />
               </div>
 
-              <div class="col-sm-6">
-                <label for="idTitleLabel" class="form-label fw-semibold">UF:</label>
-                <input type="text" class="form-control form-control-lg" id="idUf" name="uf" placeholder="Ex: UF X" />
+              <div class="col-sm-5">
+                <label for="idcidade" class="form-label">Cidade</label>
+                <input type="text" class="form-control" id="idcidade" name="cidade"
+                       value="{{ contact_details.city|default:'' }}"
+                       placeholder="Ex: São Paulo" />
               </div>
 
-              <div class="col-sm-6">
-                <label for="idTitleLabel" class="form-label fw-semibold">Complemento:</label>
-                <input type="text" class="form-control form-control-lg" id="idComplemento" name="complemento" placeholder="Ex: Complemento X" />
+              <div class="col-sm-2">
+                <label for="idUf" class="form-label">UF</label>
+                <input type="text" class="form-control text-uppercase" id="idUf" name="uf"
+                       value="{{ contact_details.state|default:'' }}"
+                       placeholder="SP" maxlength="2" />
               </div>
 
-              <div class="col-sm-6">
-                <label for="idTitleLabel" class="form-label fw-semibold">Telefone:</label>
-                <input type="text" class="form-control form-control-lg" id="idTelefone" name="telefone" placeholder="Ex: (00) 00000-0000" />
+              <div class="col-12">
+                <label for="idComplemento" class="form-label">Complemento</label>
+                <input type="text" class="form-control" id="idComplemento" name="complemento"
+                       value="{{ contact_details.complement|default:'' }}"
+                       placeholder="Apto, bloco, referência (opcional)" />
               </div>
             </div>
 
-            <div class="modal-footer px-0 pb-0 pt-4 border-top-0">
-              <button type="button" class="btn btn-outline-secondary px-4 me-2" data-bs-dismiss="modal">Cancelar</button>
-              <button type="submit" class="btn px-4" style="background-color: #028cc7; color: white">Salvar</button>
+            <div class="d-flex justify-content-end gap-2 pt-4">
+              <button type="button" class="btn btn-tf-ghost" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-tf-primary">Salvar contato</button>
             </div>
           </form>
         </div>
@@ -209,40 +234,39 @@
     </div>
   </div>
 
+  <!-- Modal: Personal Information -->
   <div class="modal fade" id="modalPersonalInformation" tabindex="-1" aria-labelledby="modalPersonalInformationLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        <div class="modal-header bg-light p-4 rounded-top-4 border-bottom-0">
-          <h5 class="modal-title fw-bold text-secondary">Atualizar informações pessoais</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalPersonalInformationLabel">
+            <i class="fa-regular fa-user me-2" style="color: var(--tf-primary);"></i>Atualizar Informações Pessoais
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
-        <div class="modal-body p-4">
+        <div class="modal-body">
           <form id="formPersonalInformation" method="post" action="">
             {% csrf_token %}
 
-            <div class="row g-3">
-
-              <div class="col-12">
-                <label for="idTitleLabel" class="form-label fw-semibold">Nome:</label>
-                <input type="text" class="form-control form-control-lg" id="idFirstName" name="first_name" value=""/>
-              </div>
-
-              <div class="col-12">
-                <label for="idTitleLabel" class="form-label fw-semibold">Sobrenome:</label>
-                <input type="text" class="form-control form-control-lg" id="idLastName" name="last_name" value=""/>
-              </div>
-
-              <div class="col-12">
-                <label for="idTitleLabel" class="form-label fw-semibold">E-mail:</label>
-                <input type="text" class="form-control form-control-lg" id="idEmail" name="email" value=""/>
-              </div>
-
+            <div class="mb-3">
+              <label for="idFirstName" class="form-label">Nome</label>
+              <input type="text" class="form-control" id="idFirstName" name="first_name" required />
             </div>
 
-            <div class="modal-footer px-0 pb-0 pt-4 border-top-0">
-              <button type="button" class="btn btn-outline-secondary px-4 me-2" data-bs-dismiss="modal">Cancelar</button>
-              <button type="submit" class="btn px-4" style="background-color: #028cc7; color: white">Salvar</button>
+            <div class="mb-3">
+              <label for="idLastName" class="form-label">Sobrenome</label>
+              <input type="text" class="form-control" id="idLastName" name="last_name" required />
+            </div>
+
+            <div class="mb-3">
+              <label for="idEmail" class="form-label">E-mail</label>
+              <input type="email" class="form-control" id="idEmail" name="email" required />
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 pt-3">
+              <button type="button" class="btn btn-tf-ghost" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-tf-primary">Salvar alterações</button>
             </div>
           </form>
         </div>
@@ -250,112 +274,136 @@
     </div>
   </div>
 
+  <!-- Modal: Update Password -->
   <div class="modal fade" id="modalUpdatePassword" tabindex="-1" aria-labelledby="modalUpdatePasswordLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        <div class="modal-header bg-light p-4 rounded-top-4 border-bottom-0">
-          <h5 class="modal-title fw-bold text-secondary">Atualizar informações de acesso</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalUpdatePasswordLabel">
+            <i class="fa-solid fa-shield-halved me-2" style="color: var(--tf-primary);"></i>Alterar Senha
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
-        <div class="modal-body p-4">
+        <div class="modal-body">
           <form id="formUpdatePassword" method="post" action="{% url 'change_password' %}">
             {% csrf_token %}
 
-            <div class="row g-3">
-
-              <div class="col-12">
-                <label for="idTitleLabel" class="form-label fw-semibold">Senha Atual:</label>
-                <input type="password" class="form-control form-control-lg" name="old_password" required/>
+            <div class="mb-3">
+              <label for="oldPassword" class="form-label">Senha atual</label>
+              <div class="tf-input-icon-group">
+                <input type="password" class="form-control" id="oldPassword" name="old_password" autocomplete="current-password" required />
+                <button type="button" class="tf-password-toggle" data-toggle-password="oldPassword" aria-label="Mostrar senha atual">
+                  <i class="fa-regular fa-eye"></i>
+                </button>
               </div>
-
-              <div class="col-12">
-                <label for="idTitleLabel" class="form-label fw-semibold">Nova Senha:</label>
-                <input type="password" class="form-control form-control-lg" name="new_password1" required/>
-              </div>
-
-              <div class="col-12">
-                <label for="idTitleLabel" class="form-label fw-semibold">Confirmar Nova Senha:</label>
-                <input type="password" class="form-control form-control-lg" name="new_password2" required/>
-              </div>
-
             </div>
 
-            <div class="modal-footer px-0 pb-0 pt-4 border-top-0">
-              <button type="button" class="btn btn-outline-secondary px-4 me-2" data-bs-dismiss="modal">Cancelar</button>
-              <button type="submit" class="btn px-4" style="background-color: #028cc7; color: white">Salvar</button>
+            <div class="mb-3">
+              <label for="newPassword1" class="form-label">Nova senha</label>
+              <div class="tf-input-icon-group">
+                <input type="password" class="form-control" id="newPassword1" name="new_password1" minlength="8" autocomplete="new-password" required />
+                <button type="button" class="tf-password-toggle" data-toggle-password="newPassword1" aria-label="Mostrar nova senha">
+                  <i class="fa-regular fa-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="newPassword2" class="form-label">Confirmar nova senha</label>
+              <div class="tf-input-icon-group">
+                <input type="password" class="form-control" id="newPassword2" name="new_password2" minlength="8" autocomplete="new-password" required />
+                <button type="button" class="tf-password-toggle" data-toggle-password="newPassword2" aria-label="Mostrar confirmação da senha">
+                  <i class="fa-regular fa-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 pt-3">
+              <button type="button" class="btn btn-tf-ghost" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-tf-primary">Atualizar senha</button>
             </div>
           </form>
         </div>
       </div>
     </div>
   </div>
+{% endblock %}
 
+{% block extra_js %}
   <script>
-    function getAddress() {
-      const idCep = document.getElementById('idCep')
-      console.log(idCep)
-      const cep = idCep.value.replace(/\D/g, '')
-    
-      if (!cep || cep.length !== 8) {
-        Swal.fire({
-          icon: 'error',
-          title: 'Oops...',
-          text: 'Por favor, insira um CEP válido.',
-          confirmButtonColor: '#028cc7',
-        })
-        return
-      }
-    
-      fetch(`/profiles/address/?cep=${cep}`)
-        .then((response) => {
-          if (!response.ok) {
-            throw new Error(`Erro ao buscar dados do CEP. Status: ${response.status}`)
-          }
-          return response.json()
-        })
-        .then((data) => {
-          if (data.address) {
-            document.getElementById('idlogradouro').value = data.address.address || ''
-            document.getElementById('idBairro').value = data.address.district || ''
-            document.getElementById('idcidade').value = data.address.city || ''
-            document.getElementById('idUf').value = data.address.uf || ''
-    
-            const numeroEnderecoField = document.getElementById('idNumero')
-            numeroEnderecoField.placeholder = 'Por favor, digite o número'
-          } else {
-            Swal.fire({
-              icon: 'error',
-              title: 'Oops...',
-              text: 'CEP não encontrado.',
-              confirmButtonColor: '#028cc7',
-            })
-            window.location.reload()
-          }
-        })
-        .catch((error) => {
-          console.error('Erro ao buscar CEP:', error.message)
-          Swal.fire({
-            icon: 'error',
-            title: 'Oops...',
-            text: 'Erro ao buscar CEP. Por favor, tente novamente.',
-            confirmButtonColor: '#028cc7',
-          })
-          window.location.reload()
-        })
+    // Input masks for CEP and Phone
+    const cepInput = document.getElementById('idCep');
+    if (cepInput) {
+      cepInput.addEventListener('input', (e) => {
+        let v = e.target.value.replace(/\D/g, '').slice(0, 8);
+        if (v.length > 5) v = v.slice(0, 5) + '-' + v.slice(5);
+        e.target.value = v;
+      });
     }
 
-    function openModalPersonalInformation(data) {
-      let formPersonalInformation = document.getElementById('formPersonalInformation');
-      formPersonalInformation.action = `/profiles/user/${data.user_id}/update/`
+    const phoneInput = document.getElementById('idTelefone');
+    if (phoneInput) {
+      phoneInput.addEventListener('input', (e) => {
+        let v = e.target.value.replace(/\D/g, '').slice(0, 11);
+        if (v.length > 10) {
+          v = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
+        } else if (v.length > 6) {
+          v = `(${v.slice(0, 2)}) ${v.slice(2, 6)}-${v.slice(6)}`;
+        } else if (v.length > 2) {
+          v = `(${v.slice(0, 2)}) ${v.slice(2)}`;
+        }
+        e.target.value = v;
+      });
+    }
 
-      document.getElementById('idFirstName').value = data.first_name
-      document.getElementById('idLastName').value = data.last_name
-      document.getElementById('idEmail').value = data.email
-      
-      const modalPersonalInformation = new bootstrap.Modal(document.getElementById('modalPersonalInformation'));
-        modalPersonalInformation.show();
+    async function getAddress() {
+      const idCep = document.getElementById('idCep');
+      const btn = document.getElementById('btnSearchCep');
+      const cep = (idCep.value || '').replace(/\D/g, '');
 
+      if (cep.length !== 8) {
+        if (window.tfToast) window.tfToast('warning', 'Insira um CEP válido com 8 dígitos.');
+        return;
+      }
+
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+      try {
+        const response = await fetch(`/profiles/address/?cep=${cep}`);
+        if (!response.ok) throw new Error('Falha na consulta');
+        const data = await response.json();
+
+        if (data.address) {
+          document.getElementById('idlogradouro').value = data.address.address || '';
+          document.getElementById('idBairro').value = data.address.district || '';
+          document.getElementById('idcidade').value = data.address.city || '';
+          document.getElementById('idUf').value = data.address.uf || '';
+          document.getElementById('idNumero').focus();
+          if (window.tfToast) window.tfToast('success', 'Endereço preenchido automaticamente!');
+        } else {
+          if (window.tfToast) window.tfToast('error', 'CEP não encontrado.');
+        }
+      } catch (error) {
+        if (window.tfToast) window.tfToast('error', 'Erro ao buscar CEP. Tente novamente.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+
+    function openModalPersonalInformation(button) {
+      const { userId, firstName, lastName, email } = button.dataset;
+      const form = document.getElementById('formPersonalInformation');
+      form.action = `/profiles/user/${userId}/update/`;
+
+      document.getElementById('idFirstName').value = firstName || '';
+      document.getElementById('idLastName').value = lastName || '';
+      document.getElementById('idEmail').value = email || '';
+
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('modalPersonalInformation')).show();
     }
   </script>
-{% endblock %}
+{% endblock extra_js %}

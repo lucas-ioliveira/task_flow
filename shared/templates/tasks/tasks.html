@@ -1,460 +1,174 @@
 {% extends 'base/base_dash.html' %}
-
 {% load static %}
 
-{% block subtitle %}
-  Tasks
-{% endblock %}
-
-{% block style %}
-
-  html, body { background: #e9ecef; }
-  .card-gradient-primary { background: linear-gradient(45deg, #028cc7, #007bff); } 
-  .card-gradient-warning { background: linear-gradient(45deg, #ffc107, #e0a800); } 
-  .card-gradient-success { background: linear-gradient(45deg, #28a745, #1e7e34); } 
-  .card-gradient-danger { background: linear-gradient(45deg, #dc3545, #bd2130); }
-  .cursor-grab { cursor: -webkit-grab; cursor: grab; }
-  .tasks { min-height: 450px; }
-  .swal2-actions { display: flex; gap: 10px; justify-content: center; }
-
-{% endblock %}
+{% block subtitle %} | Kanban - {{ work_space_name }}{% endblock %}
 
 {% block main %}
   {% include 'partials/messages/_messages.html' %}
 
   <div class="container-fluid px-4">
-    <div class="d-flex justify-content-between align-items-center w-100">
-        <h1 class="mt-4 mb-4">Kanban - {{ work_space_name }}</h1>
-        <button class="btn" data-bs-toggle="modal" 
-            data-bs-target="#modalAddTask" 
-            style="background-color: #028cc7; color: white" 
-            title="Clique para criar uma nova tarefa">
-            <i class="fas fa-plus"></i>
-            <span>Nova tarefa</span>
-          </button>
-    </div>
-    <hr class="mb-4" /> 
-
-    <div class="container py-5">
-
-      <div class="row">
-        <!-- Start Todo -->
-        <div class="col-12 col-lg-3">
-          <div class="card mb-3">
-            <div class="card-header card-gradient-primary text-white d-flex justify-content-between align-items-center">
-                <h3 class="card-title h5 mb-0">À fazer</h3>
-                <span class="badge bg-white text-primary rounded-pill px-3 py-2 fw-bold fs-6">{{ todo|length }}</span>
-            </div>
-            <div class="card-body">
-              <div class="tasks" style="max-height: 400px; overflow-y: auto; padding-right: 15px;">
-                <!-- Start task -->
-                {% for task in todo %}
-                  <div class="card mb-3">
-                    <div class="card-body">
-                      <div class="text-right mb-3">
-                        {% if task.priority == 'Low' %}
-                          <span class="badge bg-success text-white mb-2">
-                            Baixa
-                          </span>
-                        {% elif task.priority == 'Medium' %}
-                          <span class="badge bg-primary text-white mb-2">
-                            Media
-                          </span>
-                        {% elif task.priority == 'High' %}
-                          <span class="badge bg-warning text-white mb-2">
-                            Alta
-                          </span>
-                        {% elif task.priority == 'Urgent' %}
-                          <span class="badge bg-danger text-white mb-2">
-                            Urgente
-                          </span>
-                        {% endif %}
-                      </div>
-                      <p class="mb-5">{{ task.title }}</p>
-                      <hr class="mb-3">
-                      <div class="text-right">
-
-                        <button type="button" 
-                          class="btn btn-outline-primary btn-sm me-2 rounded-pill" 
-                          title="Detalhes"
-                          onclick="detalhesTask({
-                              title: '{{ task.title }}',
-                              description: '{{ task.description }}',
-                              priority: '{{ task.priority }}',
-                              status: '{{ task.status }}',
-                              workSpaceTitle: '{{ task.work_space.title }}',
-                              createdAt: '{{ task.created_at }}',
-                              completedAt: '{{ task.completed_at|default:"Não concluído" }}'
-                          })">
-                          <i class="fa-solid fa-eye me-1"></i>
-                        </button>
-
-                        <button type="submit" class="btn btn-outline-success btn-sm me-2 rounded-pill" 
-                          title="Alterar status" 
-                          onclick="updateStatusTask('{{ task.id }}', '{{ task.status }}')">
-                          <i class="fa-solid fa-check"></i>
-                        </button>
-
-
-                        <button type="button" 
-                          class="btn btn-outline-warning btn-sm me-2 rounded-pill"
-                          title="Editar"
-                          onclick="updateTask({
-                              taskId: '{{ task.id }}',
-                              title: '{{ task.title }}',
-                              description: '{{ task.description }}',
-                              priority: '{{ task.priority }}',
-                              status: '{{ task.status }}',
-                          })">
-                          <i class="fa-solid fa-pen me-1"></i>
-                        </button>
-
-                        <form method="POST"  class="d-inline-flex" action="{% url 'task-delete' task.id %}">
-                          {% csrf_token %}
-                          <button type="submit" 
-                            class="btn btn-outline-danger btn-sm me-2 rounded-pill" 
-                            title="Deletar" 
-                            onclick="confirmDelete(this)"> 
-                            <i class="fa-solid fa-trash"></i>
-                          </button>
-                        </form>
-
-                      </div>
-                    </div>
-                  </div>
-                {% endfor %}
-                <!-- End task -->
-              </div>
-            </div>
-          </div>
+    <!-- Header -->
+    <div class="tf-page-header">
+      <div>
+        <div class="mb-1">
+          <a href="{% url 'work-space' %}" class="text-decoration-none small fw-semibold" style="color: var(--tf-primary);">
+            <i class="fa-solid fa-arrow-left me-1"></i>Voltar aos espaços
+          </a>
         </div>
-        <!-- End Todo -->
-
-        <!-- Start In progress -->
-        <div class="col-12 col-lg-3">
-          <div class="card mb-3">
-            <div class="card-header card-gradient-warning text-white d-flex justify-content-between align-items-center">
-                <h3 class="card-title h5 mb-0">Em andamento</h3>
-                <span class="badge bg-white text-warning rounded-pill px-3 py-2 fw-bold fs-6">{{ in_progress|length }}</span>
-            </div>
-            <div class="card-body">
-              <div class="tasks" style="max-height: 400px; overflow-y: auto; padding-right: 15px;">
-                <!-- Start task -->
-                {% for task in in_progress %}
-                  <div class="card mb-3">
-                    <div class="card-body">
-                      <div class="text-right mb-3">
-                        {% if task.priority == 'Low' %}
-                          <span class="badge bg-success text-white mb-2">
-                            Baixa
-                          </span>
-                        {% elif task.priority == 'Medium' %}
-                          <span class="badge bg-primary text-white mb-2">
-                            Media
-                          </span>
-                        {% elif task.priority == 'High' %}
-                          <span class="badge bg-warning text-white mb-2">
-                            Alta
-                          </span>
-                        {% elif task.priority == 'Urgent' %}
-                          <span class="badge bg-danger text-white mb-2">
-                            Urgente
-                          </span>
-                        {% endif %}
-                      </div>
-                      <p class="mb-5">{{ task.title }}</p>
-                      <hr class="mb-3">
-                      <div class="text-right">
-
-                        <button type="button" 
-                          class="btn btn-outline-primary btn-sm me-2 rounded-pill" 
-                          title="Detalhes"
-                          onclick="detalhesTask({
-                              title: '{{ task.title }}',
-                              description: '{{ task.description }}',
-                              priority: '{{ task.priority }}',
-                              status: '{{ task.status }}',
-                              workSpaceTitle: '{{ task.work_space.title }}',
-                              createdAt: '{{ task.created_at }}',
-                              completedAt: '{{ task.completed_at|default:"Não concluído" }}'
-                          })">
-                          <i class="fa-solid fa-eye me-1"></i>
-                        </button>
-
-                        <button type="submit" class="btn btn-outline-success btn-sm me-2 rounded-pill" 
-                          title="Alterar status" 
-                          onclick="updateStatusTask('{{ task.id }}', '{{ task.status }}')">
-                          <i class="fa-solid fa-check"></i>
-                        </button>
-
-                        <button type="button" 
-                          class="btn btn-outline-warning btn-sm me-2 rounded-pill"
-                          title="Editar"
-                          onclick="updateTask({
-                              taskId: '{{ task.id }}',
-                              title: '{{ task.title }}',
-                              description: '{{ task.description }}',
-                              priority: '{{ task.priority }}',
-                              status: '{{ task.status }}',
-                          })">
-                          <i class="fa-solid fa-pen me-1"></i>
-                        </button>
-
-                        <form method="POST"  class="d-inline-flex" action="{% url 'task-delete' task.id %}">
-                          {% csrf_token %}
-                          <button type="submit" 
-                            class="btn btn-outline-danger btn-sm me-2 rounded-pill" 
-                            title="Deletar" 
-                            onclick="confirmDelete(this)"> 
-                            <i class="fa-solid fa-trash"></i>
-                          </button>
-                        </form>
-
-                      </div>
-                    </div>
-                  </div>
-                {% endfor %}
-                <!-- End task -->
-              </div>
-            </div>
-          </div>
-        </div>
-        <!-- End In progress -->
-
-        <!-- Start Paused -->
-        <div class="col-12 col-lg-3">
-          <div class="card mb-3">
-            <div class="card-header card-gradient-danger text-white d-flex justify-content-between align-items-center">
-                <h3 class="card-title h5 mb-0">Pausadas</h3>
-                <span class="badge bg-white text-danger rounded-pill px-3 py-2 fw-bold fs-6">{{ paused|length }}</span>
-            </div>
-            <div class="card-body">
-              <div class="tasks" style="max-height: 400px; overflow-y: auto; padding-right: 15px;">
-                <!-- Start task -->
-                {% for task in paused %}
-                  <div class="card mb-3">
-                    <div class="card-body">
-                      <div class="text-right mb-3">
-                       {% if task.priority == 'Low' %}
-                          <span class="badge bg-success text-white mb-2">
-                            Baixa
-                          </span>
-                        {% elif task.priority == 'Medium' %}
-                          <span class="badge bg-primary text-white mb-2">
-                            Media
-                          </span>
-                        {% elif task.priority == 'High' %}
-                          <span class="badge bg-warning text-white mb-2">
-                            Alta
-                          </span>
-                        {% elif task.priority == 'Urgent' %}
-                          <span class="badge bg-danger text-white mb-2">
-                            Urgente
-                          </span>
-                        {% endif %}
-                      </div>
-                      <p class="mb-5">{{ task.title }}</p>
-                      <hr class="mb-3">
-                      <div class="text-right">
-
-                        <button type="button" 
-                          class="btn btn-outline-primary btn-sm me-2 rounded-pill" 
-                          title="Detalhes"
-                          onclick="detalhesTask({
-                              title: '{{ task.title }}',
-                              description: '{{ task.description }}',
-                              priority: '{{ task.priority }}',
-                              status: '{{ task.status }}',
-                              workSpaceTitle: '{{ task.work_space.title }}',
-                              createdAt: '{{ task.created_at }}',
-                              completedAt: '{{ task.completed_at|default:"Não concluído" }}'
-                          })">
-                          <i class="fa-solid fa-eye me-1"></i>
-                        </button>
-
-                        <button type="submit" class="btn btn-outline-success btn-sm me-2 rounded-pill" 
-                          title="Alterar status" 
-                          onclick="updateStatusTask('{{ task.id }}', '{{ task.status }}')">
-                          <i class="fa-solid fa-check"></i>
-                        </button>
-
-                        <button type="button" 
-                          class="btn btn-outline-warning btn-sm me-2 rounded-pill"
-                          title="Editar"
-                          onclick="updateTask({
-                              taskId: '{{ task.id }}',
-                              title: '{{ task.title }}',
-                              description: '{{ task.description }}',
-                              priority: '{{ task.priority }}',
-                              status: '{{ task.status }}',
-                          })">
-                          <i class="fa-solid fa-pen me-1"></i>
-                        </button>
-
-                        <form method="POST"  class="d-inline-flex" action="{% url 'task-delete' task.id %}">
-                          {% csrf_token %}
-                          <button type="submit" 
-                            class="btn btn-outline-danger btn-sm me-2 rounded-pill" 
-                            title="Deletar" 
-                            onclick="confirmDelete(this)"> 
-                            <i class="fa-solid fa-trash"></i>
-                          </button>
-                        </form>
-
-                      </div>
-                    </div>
-                  </div>
-                {% endfor %}
-                <!-- End task -->
-              </div>
-            </div>
-          </div>
-        </div>
-        <!-- End Paused -->
-
-        <!-- Start Done -->
-        <div class="col-12 col-lg-3">
-          <div class="card mb-3">
-            <div class="card-header card-gradient-success text-white d-flex justify-content-between align-items-center">
-                <h3 class="card-title h5 mb-0">Concluídas</h3>
-                <span class="badge bg-white text-success rounded-pill px-3 py-2 fw-bold fs-6">{{ done|length }}</span>
-            </div>
-            <div class="card-body">
-              <div class="tasks" style="max-height: 400px; overflow-y: auto; padding-right: 15px;">
-                <!-- Start task -->
-                 {% for task in done %}
-                  <div class="card mb-3">
-                    <div class="card-body">
-                      <div class="text-right mb-3">
-                        {% if task.priority == 'Low' %}
-                          <span class="badge bg-success text-white mb-2">
-                            Baixa
-                          </span>
-                        {% elif task.priority == 'Medium' %}
-                          <span class="badge bg-primary text-white mb-2">
-                            Media
-                          </span>
-                        {% elif task.priority == 'High' %}
-                          <span class="badge bg-warning text-white mb-2">
-                            Alta
-                          </span>
-                        {% elif task.priority == 'Urgent' %}
-                          <span class="badge bg-danger text-white mb-2">
-                            Urgente
-                          </span>
-                        {% endif %}
-                      </div>
-                      <p class="mb-5">{{ task.title }}</p>
-                      <hr class="mb-3">
-                      <div class="text-right">
-
-                        <button type="button" 
-                          class="btn btn-outline-primary btn-sm me-2 rounded-pill" 
-                          title="Detalhes"
-                          onclick="detalhesTask({
-                              title: '{{ task.title }}',
-                              description: '{{ task.description }}',
-                              priority: '{{ task.priority }}',
-                              status: '{{ task.status }}',
-                              workSpaceTitle: '{{ task.work_space.title }}',
-                              createdAt: '{{ task.created_at }}',
-                              completedAt: '{{ task.completed_at|default:"Não concluído" }}'
-                          })">
-                          <i class="fa-solid fa-eye me-1"></i>
-                        </button>
-
-                        <button type="submit" class="btn btn-outline-success btn-sm me-2 rounded-pill" 
-                          title="Alterar status" 
-                          onclick="updateStatusTask('{{ task.id }}', '{{ task.status }}')">
-                          <i class="fa-solid fa-check"></i>
-                        </button>
-
-                        <button type="button" 
-                          class="btn btn-outline-warning btn-sm me-2 rounded-pill"
-                          title="Editar"
-                          onclick="updateTask({
-                              taskId: '{{ task.id }}',
-                              title: '{{ task.title }}',
-                              description: '{{ task.description }}',
-                              priority: '{{ task.priority }}',
-                              status: '{{ task.status }}',
-                          })">
-                          <i class="fa-solid fa-pen me-1"></i>
-                        </button>
-
-                        <form method="POST"  class="d-inline-flex" action="{% url 'task-delete' task.id %}">
-                          {% csrf_token %}
-                          <button type="submit" 
-                            class="btn btn-outline-danger btn-sm me-2 rounded-pill" 
-                            title="Deletar" 
-                            onclick="confirmDelete(this)"> 
-                            <i class="fa-solid fa-trash"></i>
-                          </button>
-                        </form>
-
-                      </div>
-                    </div>
-                  </div>
-                {% endfor %}
-                <!-- End task -->
-              </div>
-            </div>
-          </div>
-        </div>
-        <!-- End Done -->
+        <h1 class="tf-page-title">{{ work_space_name }}</h1>
+        <p class="tf-page-subtitle">Arraste os cartões entre colunas para atualizar o status rapidamente.</p>
       </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="tf-search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="search" id="kanbanSearch" class="form-control" placeholder="Filtrar tarefas...">
+        </div>
+
+        <select id="kanbanPriorityFilter" class="form-select" style="width: auto;" aria-label="Filtrar por prioridade">
+          <option value="ALL">Todas prioridades</option>
+          {% for p in priority %}
+            <option value="{{ p.0 }}">{{ p.1 }}</option>
+          {% endfor %}
+        </select>
+
+        <button type="button" class="btn btn-tf-primary" data-bs-toggle="modal" data-bs-target="#modalAddTask">
+          <i class="fas fa-plus"></i>
+          <span>Nova tarefa</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Kanban Board -->
+    <div class="tf-kanban-board" id="kanbanBoard">
+      <!-- Column: To do -->
+      <section class="tf-kanban-col" data-status="To do">
+        <header class="tf-kanban-col-header">
+          <h2 class="tf-kanban-col-title">
+            <span class="tf-status-dot dot-todo"></span>
+            <span>À fazer</span>
+          </h2>
+          <span class="tf-col-count" data-count-for="To do">{{ todo|length }}</span>
+        </header>
+        <div class="tf-kanban-list" data-dropzone="To do">
+          {% for task in todo %}
+            {% include 'tasks/_task_card.html' %}
+          {% empty %}
+            <div class="tf-empty-col">Nenhuma tarefa à fazer</div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- Column: In progress -->
+      <section class="tf-kanban-col" data-status="In progress">
+        <header class="tf-kanban-col-header">
+          <h2 class="tf-kanban-col-title">
+            <span class="tf-status-dot dot-progress"></span>
+            <span>Em andamento</span>
+          </h2>
+          <span class="tf-col-count" data-count-for="In progress">{{ in_progress|length }}</span>
+        </header>
+        <div class="tf-kanban-list" data-dropzone="In progress">
+          {% for task in in_progress %}
+            {% include 'tasks/_task_card.html' %}
+          {% empty %}
+            <div class="tf-empty-col">Nenhuma tarefa em andamento</div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- Column: Paused -->
+      <section class="tf-kanban-col" data-status="Paused">
+        <header class="tf-kanban-col-header">
+          <h2 class="tf-kanban-col-title">
+            <span class="tf-status-dot dot-paused"></span>
+            <span>Pausadas</span>
+          </h2>
+          <span class="tf-col-count" data-count-for="Paused">{{ paused|length }}</span>
+        </header>
+        <div class="tf-kanban-list" data-dropzone="Paused">
+          {% for task in paused %}
+            {% include 'tasks/_task_card.html' %}
+          {% empty %}
+            <div class="tf-empty-col">Nenhuma tarefa pausada</div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- Column: Done -->
+      <section class="tf-kanban-col" data-status="Done">
+        <header class="tf-kanban-col-header">
+          <h2 class="tf-kanban-col-title">
+            <span class="tf-status-dot dot-done"></span>
+            <span>Concluídas</span>
+          </h2>
+          <span class="tf-col-count" data-count-for="Done">{{ done|length }}</span>
+        </header>
+        <div class="tf-kanban-list" data-dropzone="Done">
+          {% for task in done %}
+            {% include 'tasks/_task_card.html' %}
+          {% empty %}
+            <div class="tf-empty-col">Nenhuma tarefa concluída</div>
+          {% endfor %}
+        </div>
+      </section>
     </div>
   </div>
 
+  <!-- Modal: Nova Tarefa -->
   <div class="modal fade" id="modalAddTask" tabindex="-1" aria-labelledby="modalAddTaskLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        <div class="modal-header bg-light p-4 rounded-top-4 border-bottom-0">
-          <h5 class="modal-title fw-bold text-secondary">Nova Tarefa</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalAddTaskLabel">
+            <i class="fa-solid fa-plus-circle me-2" style="color: var(--tf-primary);"></i>Nova Tarefa
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
-        <div class="modal-body p-4">
+        <div class="modal-body">
           <form method="post" action="{% url 'task-create' %}">
             {% csrf_token %}
 
             <div class="mb-3">
-              <label for="idTitleLabel" class="form-label fw-semibold">Título:</label>
-              <input type="text" class="form-control form-control-lg" id="idTitle" name="title" placeholder="Ex: Projeto X, Tarefas Diárias, etc." required />
+              <label for="idTitle" class="form-label">Título</label>
+              <input type="text" class="form-control" id="idTitle" name="title" placeholder="Ex: Implementar tela de relatórios" required />
             </div>
 
             <div class="mb-3">
-              <label for="idTitleLabel" class="form-label fw-semibold">Descrição:</label>
-              <textarea class="form-control form-control-lg" id="idDescription" name="description" placeholder="Ex: Projeto X, Tarefas Diárias, etc."></textarea>
+              <label for="idDescription" class="form-label">Descrição</label>
+              <textarea class="form-control" id="idDescription" name="description" rows="3" placeholder="Detalhes, critérios de aceite ou observações..."></textarea>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="idPriority" class="form-label">Prioridade</label>
+                <select class="form-select" name="priority" id="idPriority">
+                  {% for p in priority %}
+                    <option value="{{ p.0 }}" {% if p.0 == 'Medium' %}selected{% endif %}>{{ p.1 }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label for="idstatus" class="form-label">Status inicial</label>
+                <select class="form-select" name="status" id="idstatus">
+                  {% for s in status %}
+                    <option value="{{ s.0 }}" {% if s.0 == 'To do' %}selected{% endif %}>{{ s.1 }}</option>
+                  {% endfor %}
+                </select>
+              </div>
             </div>
 
             <div class="mb-3">
-              <label for="idTitleLabel" class="form-label fw-semibold">Prioridade:</label>
-              <select class="form-select form-select-lg" name="priority" id="idPriority">
-                {% for p in priority %}
-                  <option value="{{p.0}}">{{p.1}}</option>
-                {% endfor %}
-              </select>
+              <label for="idWorkSpace" class="form-label">Espaço de Trabalho</label>
+              <input type="text" class="form-control bg-light" id="idWorkSpace" name="work_space" value="{{ work_space_name }}" readonly />
+              <input type="hidden" name="work_space_id" value="{{ work_space_id }}" />
             </div>
 
-            <div class="mb-3">
-              <label for="idTitleLabel" class="form-label fw-semibold">Status:</label>
-              <select class="form-select form-select-lg" name="status" id="idstatus">
-                {% for s in status %}
-                  <option value="{{s.0}}">{{s.1}}</option>
-                {% endfor %}
-              </select>
-            </div>
-
-            <div class="mb-3">
-              <label for="idTitleLabel" class="form-label fw-semibold">Espaço de Trabalho:</label>
-              <input type="text" class="form-control form-control-lg" id="idWorkSpace" name="work_space" value="{{work_space_name}}" readonly/>
-              <input type="hidden" class="form-control form-control-lg" name="work_space_id" value="{{work_space_id}}"/>
-            </div>
-
-            <div class="modal-footer px-0 pb-0 pt-4 border-top-0">
-              <button type="button" class="btn btn-outline-secondary px-4 me-2" data-bs-dismiss="modal">Cancelar</button>
-              <button type="submit" class="btn px-4" style="background-color: #028cc7; color: white";>Salvar</button>
+            <div class="d-flex justify-content-end gap-2 pt-3">
+              <button type="button" class="btn btn-tf-ghost" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-tf-primary">Criar tarefa</button>
             </div>
           </form>
         </div>
@@ -462,239 +176,333 @@
     </div>
   </div>
 
+  <!-- Modal: Detalhes da Tarefa -->
   <div class="modal fade" id="modalDetailTask" tabindex="-1" aria-labelledby="modalDetailTaskLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        <div class="modal-header bg-light p-4 rounded-top-4 border-bottom-0">
-          <h5 class="modal-title fw-bold text-secondary">Detalhes da Tarefa</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalDetailTaskLabel">
+            <i class="fa-regular fa-file-lines me-2" style="color: var(--tf-primary);"></i>Detalhes da Tarefa
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
-        <div class="modal-body p-4">
-
-          <h4 id="idTitleDetail" class="fw-bold mb-3 text-dark"></h4>
-          <p id="idDescriptionDetail" class="text-muted mb-4"></p>
-
-          <div class="row mb-3">
-              <div class="col-md-6">
-                  <p class="mb-1 fw-semibold">Prioridade:</p>
-                  <span id="idPriorityDetail" class="badge bg-secondary p-2 rounded-pill"></span>
-
-              </div>
-              <div class="col-md-6">
-                  <p class="mb-1 fw-semibold">Status:</p>
-                  <span id="idStatusDetail" class="badge bg-primary p-2 rounded-pill"></span>
-              </div>
+        <div class="modal-body">
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <span id="idPriorityDetail" class="tf-badge"></span>
+            <span id="idStatusDetail" class="tf-badge"></span>
           </div>
 
-          <div class=" row mb-3">
-            <div class="col-md-6">
-              <p class="mb-1 fw-semibold">Espaço de Trabalho:</p>
-              <span id="idWorkSpaceDetail" class="text-muted"></span>
-            </div>
+          <h4 id="idTitleDetail" class="fw-bold mb-2 text-dark"></h4>
+          <p id="idDescriptionDetail" class="text-muted mb-4" style="white-space: pre-wrap;"></p>
 
-            <div class="col-md-6">
-              <p class="mb-1 fw-semibold">Concluído em:</p>
-              <span id="idDateDetail" class="text-muted"></span>
+          <div class="row g-3 p-3 rounded-3" style="background: var(--tf-surface-subtle); border: 1px solid var(--tf-border);">
+            <div class="col-sm-4">
+              <div class="small text-muted fw-semibold">Espaço de Trabalho</div>
+              <div id="idWorkSpaceDetail" class="fw-semibold text-dark mt-1"></div>
+            </div>
+            <div class="col-sm-4">
+              <div class="small text-muted fw-semibold">Criado em</div>
+              <div id="idCreatedDetail" class="fw-semibold text-dark mt-1"></div>
+            </div>
+            <div class="col-sm-4">
+              <div class="small text-muted fw-semibold">Concluído em</div>
+              <div id="idDateDetail" class="fw-semibold text-dark mt-1"></div>
             </div>
           </div>
 
-          <hr class="my-4">
-          <div class="text-end">
-              <p class="mb-1 fw-semibold">Criado em:</p>
-              <p id="idCreatedDetail" class="text-muted mb-0"><small></small></p>
+          <div class="d-flex justify-content-end pt-4">
+            <button type="button" class="btn btn-tf-ghost" data-bs-dismiss="modal">Fechar</button>
           </div>
-
-          <div class="modal-footer px-0 pb-0 pt-4 border-top-0">
-              <button type="button" class="btn btn-outline-secondary px-4 me-2" data-bs-dismiss="modal">Fechar</button>
-            </div>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- Modal: Atualizar Status -->
   <div class="modal fade" id="modalUpdateStatusTask" tabindex="-1" aria-labelledby="modalUpdateStatusTaskLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-md">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        <div class="modal-header bg-light p-4 rounded-top-4 border-bottom-0">
-          <h5 class="modal-title fw-bold text-secondary" id="modalUpdateStatusTaskLabel">Atualizar status da tarefa</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalUpdateStatusTaskLabel">
+            <i class="fa-solid fa-arrow-right-arrow-left me-2" style="color: var(--tf-primary);"></i>Alterar Status
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
-        <form id='formUpdateStatusTask' method="post" action="">
-              {% csrf_token %}
-          <div class="modal-body p-4">
+        <form id="formUpdateStatusTask" method="post" action="">
+          {% csrf_token %}
+          <div class="modal-body">
             <div class="mb-3">
-              <label for="taskStatusSelect" class="form-label fw-semibold">Selecione o novo status:</label>
-              <select class="form-select" id="taskStatusSelect" name="task_status_update" aria-label="Selecione o status da tarefa">
-                <option selected disabled>Escolha o status...</option>
+              <label for="taskStatusSelect" class="form-label">Selecione o novo status</label>
+              <select class="form-select" id="taskStatusSelect" name="task_status_update" required>
                 {% for s in status %}
-                  <option value="{{s.0}}">{{s.1}}</option>
+                  <option value="{{ s.0 }}">{{ s.1 }}</option>
                 {% endfor %}
               </select>
             </div>
-          </div>
-
-          <div class="modal-footer px-4 pb-4 pt-0 border-top-0 d-flex justify-content-end">
-            <button type="button" class="btn btn-outline-secondary px-4 me-2" data-bs-dismiss="modal">Fechar</button>
-            <button type="submit" class="btn px-4" style="background-color: #028cc7; color: white;">Salvar Alterações</button>
+            <div class="d-flex justify-content-end gap-2 pt-3">
+              <button type="button" class="btn btn-tf-ghost" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-tf-primary">Salvar status</button>
+            </div>
           </div>
         </form>
       </div>
     </div>
   </div>
 
+  <!-- Modal: Editar Tarefa -->
   <div class="modal fade" id="modalUpdateTask" tabindex="-1" aria-labelledby="modalUpdateTaskLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        <div class="modal-header bg-light p-4 rounded-top-4 border-bottom-0">
-          <h5 class="modal-title fw-bold text-secondary">Atualizar Tarefa</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalUpdateTaskLabel">
+            <i class="fa-solid fa-pen-to-square me-2" style="color: var(--tf-primary);"></i>Editar Tarefa
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
-        <div class="modal-body p-4">
-          <form id='formUpdateTask' method="post" action="">
+        <div class="modal-body">
+          <form id="formUpdateTask" method="post" action="">
             {% csrf_token %}
 
             <div class="mb-3">
-              <label for="idTitleLabel" class="form-label fw-semibold">Título:</label>
-              <input type="text" class="form-control form-control-lg" id="idTitleUpdate" name="title_update" placeholder="Ex: Projeto X, Tarefas Diárias, etc." required />
+              <label for="idTitleUpdate" class="form-label">Título</label>
+              <input type="text" class="form-control" id="idTitleUpdate" name="title_update" required />
             </div>
 
             <div class="mb-3">
-              <label for="idTitleLabel" class="form-label fw-semibold">Descrição:</label>
-              <textarea class="form-control form-control-lg" id="idDescriptionUpdate" name="description_update" placeholder="Ex: Projeto X, Tarefas Diárias, etc."></textarea>
+              <label for="idDescriptionUpdate" class="form-label">Descrição</label>
+              <textarea class="form-control" id="idDescriptionUpdate" name="description_update" rows="3"></textarea>
             </div>
 
-            <div class="mb-3">
-              <label for="idTitleLabel" class="form-label fw-semibold">Prioridade:</label>
-              <select class="form-select form-select-lg" name="priority_update" id="idPriorityUpdate">
-                {% for p in priority %}
-                  <option value="{{p.0}}">{{p.1}}</option>
-                {% endfor %}
-              </select>
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="idPriorityUpdate" class="form-label">Prioridade</label>
+                <select class="form-select" name="priority_update" id="idPriorityUpdate">
+                  {% for p in priority %}
+                    <option value="{{ p.0 }}">{{ p.1 }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label for="idstatusUpdate" class="form-label">Status</label>
+                <select class="form-select" name="status_update" id="idstatusUpdate">
+                  {% for s in status %}
+                    <option value="{{ s.0 }}">{{ s.1 }}</option>
+                  {% endfor %}
+                </select>
+              </div>
             </div>
 
-            <div class="mb-3">
-              <label for="idTitleLabel" class="form-label fw-semibold">Status:</label>
-              <select class="form-select form-select-lg" name="status_update" id="idstatusUpdate">
-                {% for s in status %}
-                  <option value="{{s.0}}">{{s.1}}</option>
-                {% endfor %}
-              </select>
-            </div>
-
-            <div class="modal-footer px-0 pb-0 pt-4 border-top-0">
-              <button type="button" class="btn btn-outline-secondary px-4 me-2" data-bs-dismiss="modal">Cancelar</button>
-              <button type="submit" class="btn  px-4" style="background-color: #028cc7; color: white;">Salvar</button>
+            <div class="d-flex justify-content-end gap-2 pt-3">
+              <button type="button" class="btn btn-tf-ghost" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-tf-primary">Salvar alterações</button>
             </div>
           </form>
         </div>
       </div>
     </div>
   </div>
+{% endblock %}
 
+{% block extra_js %}
   <script>
-    function detalhesTask(data) {
-      document.getElementById("idTitleDetail").innerHTML = data.title;
-      document.getElementById("idDescriptionDetail").innerHTML = data.description;
-      document.getElementById("idWorkSpaceDetail").innerHTML = data.workSpaceTitle;
-      document.getElementById("idDateDetail").innerHTML = data.completedAt;
-      document.getElementById("idCreatedDetail").innerHTML = data.createdAt;
+    const PRIORITY_BADGES = {
+      Low: { text: 'Prioridade: Baixa', cls: 'tf-badge tf-badge-low' },
+      Medium: { text: 'Prioridade: Média', cls: 'tf-badge tf-badge-medium' },
+      High: { text: 'Prioridade: Alta', cls: 'tf-badge tf-badge-high' },
+      Urgent: { text: 'Prioridade: Urgente', cls: 'tf-badge tf-badge-urgent' }
+    };
 
-      const priorityBadge = document.getElementById("idPriorityDetail");
-      
-      priorityBadge.className = 'badge p-2 rounded-pill';
+    const STATUS_BADGES = {
+      'To do': { text: 'À fazer', cls: 'tf-badge tf-badge-medium' },
+      'In progress': { text: 'Em andamento', cls: 'tf-badge tf-badge-high' },
+      'Paused': { text: 'Pausado', cls: 'tf-badge tf-badge-urgent' },
+      'Done': { text: 'Concluído', cls: 'tf-badge tf-badge-low' }
+    };
 
-      if (data.priority === 'Low') {
-        priorityBadge.innerHTML = 'Baixa';
-        priorityBadge.classList.add('bg-success');
-        
-      } else if (data.priority === 'Medium') {
-        priorityBadge.innerHTML = 'Média';
-        priorityBadge.classList.add('bg-primary');
-        
-      } else if (data.priority === 'High') {
-        priorityBadge.innerHTML = 'Alta';
-        priorityBadge.classList.add('bg-warning', 'text-dark');
-        
-      } else if (data.priority === 'Urgent') {
-        priorityBadge.innerHTML = 'Urgente';
-        priorityBadge.classList.add('bg-danger');
-        
-      } else {
-        priorityBadge.innerHTML = 'Desconhecido';
-        priorityBadge.classList.add('bg-secondary');
-      }
-
-      const statusBadge = document.getElementById("idStatusDetail");
-
-      if (data.status === 'To do') {
-        statusBadge.innerHTML = 'À fazer';
-        statusBadge.classList.add('bg-primary');
-
-      } else if (data.status === 'In progress') {
-        statusBadge.innerHTML = 'Em andamento';
-        statusBadge.classList.add('bg-warning', 'text-dark');
-      
-      } else if (data.status === 'Done') {
-        statusBadge.innerHTML = 'Concluído';
-        statusBadge.classList.add('bg-success');
-      
-      } else if (data.status === 'Paused') {
-        statusBadge.innerHTML = 'Pausado';
-        statusBadge.classList.add('bg-danger');
-        
-      } else {
-        statusBadge.innerHTML = 'Desconhecido';
-        statusBadge.classList.add('bg-secondary');
-      }
-
-      const modalElement = document.getElementById("modalDetailTask");
-      const modal = new bootstrap.Modal(modalElement);
-      modal.show();
+    function getCardData(button) {
+      return button.closest('.tf-task-card').dataset;
     }
 
-    function updateStatusTask(taskId, taskStatus) {
-      document.getElementById("taskStatusSelect").value = taskStatus;
+    function detalhesTask(button) {
+      const data = getCardData(button);
 
-      const formUpdateStatusTask = document.getElementById("formUpdateStatusTask");
-      formUpdateStatusTask.action = `/tasks/${taskId}/status/update/`;
-      const modalElement = document.getElementById("modalUpdateStatusTask");
-      const modal = new bootstrap.Modal(modalElement);
-      modal.show();
+      document.getElementById('idTitleDetail').textContent = data.title || '';
+      document.getElementById('idDescriptionDetail').textContent = data.description || 'Sem descrição informada.';
+      document.getElementById('idWorkSpaceDetail').textContent = data.workspace || '';
+      document.getElementById('idDateDetail').textContent = data.completed || 'Não concluído';
+      document.getElementById('idCreatedDetail').textContent = data.created || '';
+
+      const pBadge = document.getElementById('idPriorityDetail');
+      const pInfo = PRIORITY_BADGES[data.priority] || { text: data.priority, cls: 'tf-badge tf-badge-neutral' };
+      pBadge.className = pInfo.cls;
+      pBadge.textContent = pInfo.text;
+
+      const sBadge = document.getElementById('idStatusDetail');
+      const sInfo = STATUS_BADGES[data.status] || { text: data.status, cls: 'tf-badge tf-badge-neutral' };
+      sBadge.className = sInfo.cls;
+      sBadge.textContent = sInfo.text;
+
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDetailTask')).show();
     }
 
-    function updateTask(data) {
-      document.getElementById("idTitleUpdate").value = data.title;
-      document.getElementById("idDescriptionUpdate").value = data.description;
-      document.getElementById("idPriorityUpdate").value = data.priority;
-      document.getElementById("idstatusUpdate").value = data.status;
-
-      const formUpdateTask = document.getElementById("formUpdateTask");
-      formUpdateTask.action = `/tasks/${data.taskId}/update/`;
-
-      const modalElement = document.getElementById("modalUpdateTask");
-      const modal = new bootstrap.Modal(modalElement);
-      modal.show();
+    function updateStatusTask(button) {
+      const data = getCardData(button);
+      document.getElementById('taskStatusSelect').value = data.status;
+      document.getElementById('formUpdateStatusTask').action = `/tasks/${data.taskId}/status/update/`;
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('modalUpdateStatusTask')).show();
     }
 
-    function confirmDelete(buttonElement) {
-      event.preventDefault(); 
+    function updateTask(button) {
+      const data = getCardData(button);
+      document.getElementById('idTitleUpdate').value = data.title || '';
+      document.getElementById('idDescriptionUpdate').value = data.description || '';
+      document.getElementById('idPriorityUpdate').value = data.priority || 'Medium';
+      document.getElementById('idstatusUpdate').value = data.status || 'To do';
 
+      document.getElementById('formUpdateTask').action = `/tasks/${data.taskId}/update/`;
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('modalUpdateTask')).show();
+    }
+
+    function confirmDelete(event, button) {
+      event.preventDefault();
       Swal.fire({
-          title: 'Tem certeza?',
-          text: "Você realmente deseja excluir esta tarefa?",
-          icon: 'warning',
-          showCancelButton: true,
-          confirmButtonColor: '#028cc7',
-          cancelButtonColor: 'red',
-          confirmButtonText: 'Sim, excluir!',
-          cancelButtonText: 'Cancelar'
+        title: 'Excluir tarefa?',
+        text: 'Você realmente deseja remover esta tarefa?',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Sim, excluir',
+        cancelButtonText: 'Cancelar'
       }).then((result) => {
-          if (result.isConfirmed) {
-              buttonElement.closest('form').submit(); 
-          }
+        if (result.isConfirmed) {
+          button.closest('form').submit();
+        }
       });
     }
+
+    // Live Search & Priority Filter
+    (function () {
+      const searchInput = document.getElementById('kanbanSearch');
+      const prioritySelect = document.getElementById('kanbanPriorityFilter');
+
+      function applyFilters() {
+        const query = (searchInput.value || '').trim().toLowerCase();
+        const selectedPriority = prioritySelect.value;
+
+        document.querySelectorAll('.tf-task-card').forEach((card) => {
+          const title = (card.dataset.title || '').toLowerCase();
+          const desc = (card.dataset.description || '').toLowerCase();
+          const matchesText = !query || title.includes(query) || desc.includes(query);
+          const matchesPriority = selectedPriority === 'ALL' || card.dataset.priority === selectedPriority;
+          card.classList.toggle('d-none', !(matchesText && matchesPriority));
+        });
+      }
+
+      searchInput.addEventListener('input', applyFilters);
+      prioritySelect.addEventListener('change', applyFilters);
+    })();
+
+    // Drag & Drop between Kanban columns (persists via existing status endpoint)
+    (function () {
+      let draggedCard = null;
+
+      function getCsrfToken() {
+        const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        return input ? input.value : '';
+      }
+
+      function refreshColumnCounts() {
+        document.querySelectorAll('.tf-kanban-col').forEach((col) => {
+          const status = col.dataset.status;
+          const list = col.querySelector('.tf-kanban-list');
+          const cards = list.querySelectorAll('.tf-task-card');
+          const badge = col.querySelector(`[data-count-for="${status}"]`);
+          if (badge) badge.textContent = cards.length;
+
+          const existingEmpty = list.querySelector('.tf-empty-col');
+          if (cards.length === 0 && !existingEmpty) {
+            const emptyDiv = document.createElement('div');
+            emptyDiv.className = 'tf-empty-col';
+            emptyDiv.textContent = 'Nenhuma tarefa nesta coluna';
+            list.appendChild(emptyDiv);
+          } else if (cards.length > 0 && existingEmpty) {
+            existingEmpty.remove();
+          }
+        });
+      }
+
+      document.querySelectorAll('.tf-task-card').forEach((card) => {
+        card.addEventListener('dragstart', (e) => {
+          draggedCard = card;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', card.dataset.taskId);
+        });
+
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          draggedCard = null;
+          document.querySelectorAll('.tf-kanban-col').forEach(c => c.classList.remove('drag-over'));
+        });
+      });
+
+      document.querySelectorAll('.tf-kanban-col').forEach((col) => {
+        col.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          col.classList.add('drag-over');
+        });
+
+        col.addEventListener('dragleave', (e) => {
+          if (!col.contains(e.relatedTarget)) {
+            col.classList.remove('drag-over');
+          }
+        });
+
+        col.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          col.classList.remove('drag-over');
+          if (!draggedCard) return;
+
+          const newStatus = col.dataset.status;
+          const oldStatus = draggedCard.dataset.status;
+          if (newStatus === oldStatus) return;
+
+          const previousList = draggedCard.parentElement;
+          const targetList = col.querySelector('.tf-kanban-list');
+          targetList.appendChild(draggedCard);
+          draggedCard.dataset.status = newStatus;
+          refreshColumnCounts();
+
+          const formData = new FormData();
+          formData.append('task_status_update', newStatus);
+
+          try {
+            const res = await fetch(`/tasks/${draggedCard.dataset.taskId}/status/update/`, {
+              method: 'POST',
+              headers: { 'X-CSRFToken': getCsrfToken() },
+              body: formData
+            });
+
+            if (!res.ok) throw new Error('Status update failed');
+            if (window.tfToast) {
+              const label = STATUS_BADGES[newStatus] ? STATUS_BADGES[newStatus].text : newStatus;
+              window.tfToast('success', `Movida para "${label}"`);
+            }
+          } catch (err) {
+            previousList.appendChild(draggedCard);
+            draggedCard.dataset.status = oldStatus;
+            refreshColumnCounts();
+            if (window.tfToast) {
+              window.tfToast('error', 'Não foi possível atualizar o status.');
+            }
+          }
+        });
+      });
+    })();
   </script>
-{% endblock %}
+{% endblock extra_js %}

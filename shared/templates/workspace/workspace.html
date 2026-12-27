@@ -1,89 +1,133 @@
 {% extends 'base/base_dash.html' %}
 {% load static %}
 
-{% block subtitle %}
-  Workspace
-{% endblock %}
-
-{% block style %}
-  .card-gradient-primary { background: linear-gradient(45deg, #028cc7, #007bff); } .card-gradient-warning { background: linear-gradient(45deg, #ffc107, #e0a800); } .card-gradient-success { background: linear-gradient(45deg, #28a745, #1e7e34); } .card-gradient-danger { background: linear-gradient(45deg, #dc3545, #bd2130); }
-
-  .hover-lift-lg { transition: transform 0.3s ease-out, box-shadow 0.3s ease-out; }
-
-  .hover-lift-lg:hover { transform: translateY(-8px); box-shadow: 0 1rem 2rem rgba(0, 0, 0, 0.2); }
-
-  .swal2-actions { display: flex; gap: 10px; justify-content: center; }
-{% endblock %}
+{% block subtitle %} | Espaços de Trabalho{% endblock %}
 
 {% block main %}
   {% include 'partials/messages/_messages.html' %}
   <main>
     <div class="container-fluid px-4">
-      
-      <div class="row">
-        <div class="d-flex justify-content-between align-items-center w-100">
-            <h1 class="mt-4">Workspace</h1>
-          <button class="btn" data-bs-toggle="modal" data-bs-target="#modalAddWorkSpace" style="background-color: #028cc7; color: white" title="Clique para criar um novo espaço de trabalho">
+      <!-- Header -->
+      <div class="tf-page-header">
+        <div>
+          <h1 class="tf-page-title">Espaços de Trabalho</h1>
+          <p class="tf-page-subtitle">Organize seus projetos e acesse o quadro Kanban de cada espaço.</p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          {% if work_space %}
+            <div class="tf-search-box">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="search" id="workspaceSearch" class="form-control" placeholder="Buscar espaço...">
+            </div>
+          {% endif %}
+          <button type="button" class="btn btn-tf-primary" data-bs-toggle="modal" data-bs-target="#modalAddWorkSpace">
             <i class="fas fa-plus"></i>
-            <span>Novo espaço de trabalho</span>
+            <span>Novo espaço</span>
           </button>
         </div>
       </div>
-      <hr />
 
-      
-      <div class="row mt-5">
-        {% for work in work_space %}
-          <div class="col-md-4 mb-4">
-            <div class="card h-100 shadow-sm border-0 rounded-lg">
-              <div class="card-body d-flex flex-column">
-                <h5 class="card-title text-center pb-3 mb-0 fw-bold text-truncate border-bottom">{{ work.title }}</h5>
+      <!-- Workspace Grid -->
+      {% if work_space %}
+        <div class="row g-4" id="workspaceGrid">
+          {% for work in work_space %}
+            <div class="col-xl-4 col-md-6 workspace-item" data-title="{{ work.title|lower }}">
+              <div class="tf-card tf-card-interactive h-100 p-4 d-flex flex-column">
+                <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+                  <div class="d-flex align-items-center gap-3 overflow-hidden">
+                    <div class="tf-workspace-icon flex-shrink-0">
+                      <i class="fa-solid fa-briefcase"></i>
+                    </div>
+                    <div class="overflow-hidden">
+                      <h5 class="mb-1 fw-bold text-truncate" title="{{ work.title }}">{{ work.title }}</h5>
+                      <div class="small text-muted">
+                        <i class="fa-regular fa-calendar me-1"></i>Criado em {{ work.created_at|date:"d/m/Y" }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
-                <div class="mt-auto d-flex justify-content-end pt-3">
-
-                  <a class="btn btn-outline-primary btn-sm me-2 rounded-pill"
-                    href="{% url 'tasks' work.id %}">
-                    <i class="fa-solid fa-eye me-1"></i>
-                    Ver
+                <div class="mt-auto pt-3 border-top d-flex align-items-center justify-content-between gap-2">
+                  <a class="btn btn-tf-primary btn-sm px-3" href="{% url 'tasks' work.id %}">
+                    <i class="fa-solid fa-table-columns"></i>
+                    <span>Abrir Kanban</span>
                   </a>
 
-                  <button type="button" class="btn btn-outline-warning btn-sm me-2 rounded-pill" onclick="editarWorkSpace('{{ work.id }}')"><i class="fa-solid fa-pen me-1"></i> Editar</button>
-                  <form method="POST"  class="d-inline-flex" action="">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-outline-danger btn-sm me-2 rounded-pill" title="Deletar" onclick="confirmDelete(event, {{ work.id }})">
-                        <i class="fa-solid fa-trash"></i>
-                        Deletar
+                  <div class="d-inline-flex align-items-center gap-1">
+                    <button type="button"
+                      class="tf-icon-btn btn-edit"
+                      title="Renomear espaço"
+                      aria-label="Editar espaço de trabalho"
+                      data-id="{{ work.id }}"
+                      data-title="{{ work.title }}"
+                      onclick="editarWorkSpace(this)">
+                      <i class="fa-solid fa-pen"></i>
                     </button>
-                  </form>
-                 
+
+                    <form method="POST" class="d-inline-flex" action="{% url 'work-space-delete' work.id %}">
+                      {% csrf_token %}
+                      <button type="button"
+                        class="tf-icon-btn btn-delete"
+                        title="Excluir espaço"
+                        aria-label="Excluir espaço de trabalho"
+                        onclick="confirmDelete(event, this)">
+                        <i class="fa-solid fa-trash"></i>
+                      </button>
+                    </form>
+                  </div>
                 </div>
               </div>
             </div>
+          {% endfor %}
+        </div>
+
+        <div id="workspaceNoResults" class="tf-empty-state d-none mt-4">
+          <div class="tf-empty-state-icon">
+            <i class="fa-solid fa-magnifying-glass"></i>
           </div>
-        {% endfor %} 
-      </div>
+          <h5 class="fw-bold mb-1">Nenhum espaço encontrado</h5>
+          <p class="text-muted mb-0">Tente buscar com outro termo.</p>
+        </div>
+      {% else %}
+        <div class="tf-empty-state mt-3">
+          <div class="tf-empty-state-icon">
+            <i class="fa-solid fa-folder-open"></i>
+          </div>
+          <h5 class="fw-bold mb-1">Você ainda não tem espaços de trabalho</h5>
+          <p class="text-muted mb-4">Crie seu primeiro espaço para começar a organizar suas tarefas em um quadro Kanban.</p>
+          <button type="button" class="btn btn-tf-primary" data-bs-toggle="modal" data-bs-target="#modalAddWorkSpace">
+            <i class="fas fa-plus"></i>
+            <span>Criar primeiro espaço</span>
+          </button>
+        </div>
+      {% endif %}
     </div>
   </main>
 
-  <div class="modal fade" id="modalAddWorkSpace" tabindex="-1" aria-labelledby="modalAddEspacoTrabalhoLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        <div class="modal-header bg-light p-4 rounded-top-4 border-bottom-0">
-          <h5 class="modal-title fw-bold text-secondary" id="modalAddEspacoTrabalhoLabel">Criar Espaço de Trabalho</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  <!-- Modal: Criar Espaço -->
+  <div class="modal fade" id="modalAddWorkSpace" tabindex="-1" aria-labelledby="modalAddWorkSpaceLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalAddWorkSpaceLabel">
+            <i class="fa-solid fa-folder-plus me-2" style="color: var(--tf-primary);"></i>Criar Espaço de Trabalho
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
-        <div class="modal-body p-4">
+        <div class="modal-body">
           <form method="post" action="{% url 'work-space' %}">
             {% csrf_token %}
             <div class="mb-3">
-              <label for="idTitleLabel" class="form-label fw-semibold">Título do Espaço de Trabalho:</label>
-              <input type="text" class="form-control form-control-lg" id="idTitle" name="title" placeholder="Ex: Projeto X, Tarefas Diárias, etc." required />
+              <label for="idTitle" class="form-label">Título do Espaço de Trabalho</label>
+              <input type="text" class="form-control form-control-lg" id="idTitle" name="title"
+                     placeholder="Ex: Projeto Alpha, Tarefas Diárias..." required />
             </div>
 
-            <div class="modal-footer px-0 pb-0 pt-4 border-top-0">
-              <button type="button" class="btn btn-outline-secondary px-4 me-2" data-bs-dismiss="modal">Cancelar</button>
-              <button type="submit" class="btn px-4" style="background-color: #028cc7; color: white">Salvar</button>
+            <div class="d-flex justify-content-end gap-2 pt-3">
+              <button type="button" class="btn btn-tf-ghost" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-tf-primary">Salvar</button>
             </div>
           </form>
         </div>
@@ -91,62 +135,90 @@
     </div>
   </div>
 
-  <div class="modal fade" id="modalEditarWorkSpace" tabindex="-1" aria-labelledby="modalAddEspacoTrabalhoLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content shadow-lg border-0 rounded-4">
-        <div class="modal-header bg-light p-4 rounded-top-4 border-bottom-0">
-          <h5 class="modal-title fw-bold text-secondary" id="modalAddEspacoTrabalhoLabel">Editar Espaço de Trabalho</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  <!-- Modal: Editar Espaço -->
+  <div class="modal fade" id="modalEditarWorkSpace" tabindex="-1" aria-labelledby="modalEditarWorkSpaceLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalEditarWorkSpaceLabel">
+            <i class="fa-solid fa-pen-to-square me-2" style="color: var(--tf-primary);"></i>Editar Espaço de Trabalho
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
-        <div class="modal-body p-4">
+        <div class="modal-body">
           <form id="formEditarWorkSpace" method="post" action="">
             {% csrf_token %}
             <div class="mb-3">
-              <label for="id_titulo" class="form-label fw-semibold">Título do Espaço de Trabalho:</label>
-              <input type="text" class="form-control form-control-lg" id="idTituloUpdate" name="titulo_update" placeholder="Ex: Projeto X, Tarefas Diárias, etc." required />
+              <label for="idTituloUpdate" class="form-label">Título do Espaço de Trabalho</label>
+              <input type="text" class="form-control form-control-lg" id="idTituloUpdate" name="titulo_update"
+                     placeholder="Digite o novo título" required />
             </div>
 
-            <div class="modal-footer px-0 pb-0 pt-4 border-top-0">
-              <button type="button" class="btn btn-outline-secondary px-4 me-2" data-bs-dismiss="modal">Cancelar</button>
-              <button type="submit" class="btn px-4" style="background-color: #028cc7; color: white;">Salvar</button>
+            <div class="d-flex justify-content-end gap-2 pt-3">
+              <button type="button" class="btn btn-tf-ghost" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-tf-primary">Salvar alterações</button>
             </div>
           </form>
         </div>
       </div>
     </div>
   </div>
+{% endblock %}
 
+{% block extra_js %}
   <script>
-    function editarWorkSpace(work_space_id) {
-        const formEditarWorkSpace = document.getElementById('formEditarWorkSpace');
-        formEditarWorkSpace.action = `/workspace/${work_space_id}/update/`;
+    function editarWorkSpace(button) {
+      const workSpaceId = button.dataset.id;
+      const workSpaceTitle = button.dataset.title || '';
 
-        const modalElement = document.getElementById('modalEditarWorkSpace');
-        const modal = new bootstrap.Modal(modalElement);
-        modal.show();
+      const form = document.getElementById('formEditarWorkSpace');
+      form.action = `/workspace/${workSpaceId}/update/`;
+      document.getElementById('idTituloUpdate').value = workSpaceTitle;
+
+      const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEditarWorkSpace'));
+      modal.show();
     }
 
-    function confirmDelete(event, work_space_id) {
-        event.preventDefault();
+    function confirmDelete(event, button) {
+      event.preventDefault();
 
-        Swal.fire({
-            title: 'Tem certeza?',
-            text: "Você realmente deseja excluir este espaço de trabalho?",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#028cc7',
-            cancelButtonColor: 'red',
-            confirmButtonText: 'Sim, excluir!',
-            cancelButtonText: 'Cancelar',
-            buttonsStyling: true
-        }).then((result) => {
-            if (result.isConfirmed) {
-                const form = event.target.closest('form');
-                form.action = `/workspace/${work_space_id}/delete/`;
-                form.submit();
-            }
+      Swal.fire({
+        title: 'Excluir espaço de trabalho?',
+        text: 'Este espaço e suas tarefas deixarão de aparecer no seu painel.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Sim, excluir',
+        cancelButtonText: 'Cancelar'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          button.closest('form').submit();
+        }
+      });
+    }
+
+    // Live workspace search filter
+    const searchInput = document.getElementById('workspaceSearch');
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        const query = this.value.trim().toLowerCase();
+        const items = document.querySelectorAll('.workspace-item');
+        let visibleCount = 0;
+
+        items.forEach((item) => {
+          const title = item.dataset.title || '';
+          const match = title.includes(query);
+          item.classList.toggle('d-none', !match);
+          if (match) visibleCount++;
         });
+
+        const noResults = document.getElementById('workspaceNoResults');
+        if (noResults) {
+          noResults.classList.toggle('d-none', visibleCount > 0);
+        }
+      });
     }
   </script>
-{% endblock %}
+{% endblock extra_js %}

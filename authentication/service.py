@@ -1,7 +1,9 @@
 from django.contrib import auth
+from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 
 from authentication.repository import AuthenticationRepository
+
 
 class AuthenticationService:
 
@@ -12,8 +14,8 @@ class AuthenticationService:
             "message": ""
         }
 
-        username = request.POST.get('username')
-        password = request.POST.get('password')
+        username = (request.POST.get('username') or '').strip()
+        password = request.POST.get('password') or ''
 
         if not all([username, password]):
             response["error"] = True
@@ -38,12 +40,12 @@ class AuthenticationService:
             "message": ""
         }
 
-        first_name = request.POST.get('first_name')
-        last_name = request.POST.get('last_name')
-        username = request.POST.get('username')
-        email = request.POST.get('email')
-        password = request.POST.get('password')
-        password2 = request.POST.get('password2')
+        first_name = (request.POST.get('first_name') or '').strip()
+        last_name = (request.POST.get('last_name') or '').strip()
+        username = (request.POST.get('username') or '').strip()
+        email = (request.POST.get('email') or '').strip().lower()
+        password = request.POST.get('password') or ''
+        password2 = request.POST.get('password2') or ''
 
         if not all([first_name, last_name, username, email, password, password2]):
             response["error"] = True
@@ -57,7 +59,7 @@ class AuthenticationService:
 
         try:
             validate_email(email)
-        except:
+        except ValidationError:
             response["error"] = True
             response["message"] = "E-mail inválido!"
             return response
@@ -77,9 +79,12 @@ class AuthenticationService:
             response["message"] = "Senhas diferentes!"
             return response
 
-        AuthenticationRepository.create_user(first_name, last_name, email, username, password)
+        user = AuthenticationRepository.create_user(first_name, last_name, email, username, password)
+        if not user:
+            response["error"] = True
+            response["message"] = "Não foi possível criar o usuário. Tente novamente."
+            return response
+
         response["error"] = False
         response["message"] = "Usuário cadastrado com sucesso!"
-
         return response
-
