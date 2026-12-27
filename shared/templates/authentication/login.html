@@ -54,7 +54,10 @@
             </div>
 
             <div class="mb-4">
-              <label for="loginPassword" class="form-label">Senha</label>
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="loginPassword" class="form-label mb-0">Senha</label>
+                <a href="{% url 'password_reset' %}" class="small fw-semibold text-decoration-none" style="color: var(--tf-primary);">Esqueceu a senha?</a>
+              </div>
               <div class="tf-input-icon-group">
                 <input type="password" class="form-control form-control-lg" id="loginPassword"
                        placeholder="Digite sua senha" name="password" autocomplete="current-password" required>

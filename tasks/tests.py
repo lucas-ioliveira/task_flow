@@ -1,8 +1,11 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
-from tasks.models import Task
+from tasks.models import SubTask, Tag, Task
 from workspace.models import WorkSpace
 
 
@@ -19,6 +22,7 @@ class TaskTests(TestCase):
             description='Cobertura básica',
             status='To do',
             priority='High',
+            due_date=timezone.localdate() - timedelta(days=1),
         )
 
     def test_status_update_sets_and_clears_completed_at(self):
@@ -31,6 +35,7 @@ class TaskTests(TestCase):
         self.task.refresh_from_db()
         self.assertEqual(self.task.status, 'Done')
         self.assertIsNotNone(self.task.completed_at)
+        self.assertFalse(self.task.is_overdue)
 
         self.client.post(
             reverse('task-update-status', args=[self.task.id]),
@@ -39,15 +44,14 @@ class TaskTests(TestCase):
         self.task.refresh_from_db()
         self.assertEqual(self.task.status, 'In progress')
         self.assertIsNone(self.task.completed_at)
+        self.assertTrue(self.task.is_overdue)
 
     def test_other_user_cannot_view_workspace_tasks_or_modify_tasks(self):
         self.client.force_login(self.attacker)
 
-        # Cannot access owner's Kanban
         resp_list = self.client.get(reverse('tasks', args=[self.ws.id]))
         self.assertEqual(resp_list.status_code, 404)
 
-        # Cannot create task in owner's workspace
         self.client.post(
             reverse('task-create'),
             {
@@ -60,7 +64,6 @@ class TaskTests(TestCase):
         )
         self.assertFalse(Task.objects.filter(title='Intrusa').exists())
 
-        # Cannot update status, edit, or delete owner's task
         self.client.post(
             reverse('task-update-status', args=[self.task.id]),
             {'task_status_update': 'Done'},
@@ -80,3 +83,82 @@ class TaskTests(TestCase):
         self.assertEqual(self.task.title, 'Implementar testes')
         self.assertEqual(self.task.status, 'To do')
         self.assertTrue(self.task.active)
+
+    def test_tags_lifecycle_and_task_assignment(self):
+        self.client.force_login(self.owner)
+
+        self.client.post(
+            reverse('tag-create', args=[self.ws.id]),
+            {'name': 'Backend', 'color': '#ef4444'},
+        )
+        tag = Tag.objects.get(work_space=self.ws, name='Backend')
+        self.assertEqual(tag.color, '#ef4444')
+
+        today_str = timezone.localdate().isoformat()
+        self.client.post(
+            reverse('task-create'),
+            {
+                'work_space_id': self.ws.id,
+                'title': 'Com Tag e Prazo',
+                'description': 'Detalhes',
+                'status': 'To do',
+                'priority': 'Urgent',
+                'due_date': today_str,
+                'tags': [str(tag.id)],
+            },
+        )
+        created = Task.objects.get(title='Com Tag e Prazo')
+        self.assertTrue(created.is_due_today)
+        self.assertIn(tag, created.tags.all())
+
+        # Attacker cannot delete owner's tag
+        self.client.force_login(self.attacker)
+        self.client.post(reverse('tag-delete', args=[tag.id]))
+        tag.refresh_from_db()
+        self.assertTrue(tag.active)
+
+    def test_subtasks_crud_and_isolation(self):
+        self.client.force_login(self.owner)
+
+        resp_create = self.client.post(
+            reverse('subtask-list-create', args=[self.task.id]),
+            {'title': 'Escrever testes de unidade'},
+        )
+        self.assertEqual(resp_create.status_code, 201)
+        data = resp_create.json()
+        self.assertEqual(data['total_count'], 1)
+        self.assertEqual(data['completed_count'], 0)
+        st_id = data['subtasks'][0]['id']
+
+        resp_toggle = self.client.post(reverse('subtask-toggle', args=[st_id]))
+        self.assertEqual(resp_toggle.status_code, 200)
+        self.assertEqual(resp_toggle.json()['completed_count'], 1)
+
+        # Attacker cannot toggle or delete owner's subtask
+        self.client.force_login(self.attacker)
+        self.assertEqual(self.client.post(reverse('subtask-toggle', args=[st_id])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('subtask-delete', args=[st_id])).status_code, 404)
+
+        # Owner deletes subtask
+        self.client.force_login(self.owner)
+        resp_del = self.client.post(reverse('subtask-delete', args=[st_id]))
+        self.assertEqual(resp_del.status_code, 200)
+        self.assertEqual(resp_del.json()['total_count'], 0)
+        self.assertFalse(SubTask.objects.get(id=st_id).active)
+
+    def test_export_csv_and_pdf_report_and_isolation(self):
+        self.client.force_login(self.owner)
+
+        csv_resp = self.client.get(reverse('tasks-export-csv', args=[self.ws.id]))
+        self.assertEqual(csv_resp.status_code, 200)
+        self.assertIn('text/csv', csv_resp['Content-Type'])
+        self.assertIn('Implementar testes', csv_resp.content.decode('utf-8-sig'))
+
+        pdf_resp = self.client.get(reverse('tasks-export-pdf', args=[self.ws.id]))
+        self.assertEqual(pdf_resp.status_code, 200)
+        self.assertIn('Implementar testes', pdf_resp.content.decode('utf-8'))
+
+        # Attacker gets 404
+        self.client.force_login(self.attacker)
+        self.assertEqual(self.client.get(reverse('tasks-export-csv', args=[self.ws.id])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('tasks-export-pdf', args=[self.ws.id])).status_code, 404)

@@ -55,3 +55,10 @@ class AuthenticationTests(TestCase):
         response = self.client.get(reverse('change_password'))
         self.assertEqual(response.status_code, 302)
         self.assertIn('/', response.url)
+
+    def test_password_reset_flow_pages_work(self):
+        get_resp = self.client.get(reverse('password_reset'))
+        self.assertEqual(get_resp.status_code, 200)
+
+        post_resp = self.client.post(reverse('password_reset'), {'email': 'alice@example.com'})
+        self.assertRedirects(post_resp, reverse('password_reset_done'))
