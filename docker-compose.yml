@@ -1,15 +1,15 @@
 services:
   task_flow_app:
     container_name: task_flow_app
-    build: 
+    build:
       context: .
       dockerfile: Dockerfile
-    stdin_open: True
-    tty: True
+    stdin_open: true
+    tty: true
     restart: always
     ports:
       - "8005:8005"
-    command: python manage.py runserver 0.0.0.0:8005
+    command: gunicorn core.wsgi:application --bind 0.0.0.0:8005 --workers 3 --timeout 60
     volumes:
       - .:/app
     env_file:
