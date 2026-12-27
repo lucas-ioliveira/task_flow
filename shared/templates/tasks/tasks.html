@@ -10,20 +10,32 @@
     <!-- Header -->
     <div class="tf-page-header mb-3">
       <div>
-        <div class="mb-1">
+        <div class="d-flex align-items-center gap-2 mb-1">
           <a href="{% url 'work-space' %}" class="text-decoration-none small fw-semibold" style="color: var(--tf-primary);">
             <i class="fa-solid fa-arrow-left me-1"></i>Voltar aos espaços
           </a>
+          {% if not can_edit %}
+            <span class="tf-badge tf-badge-neutral"><i class="fa-regular fa-eye"></i> Modo Visualização</span>
+          {% elif not is_owner %}
+            <span class="tf-badge tf-badge-medium"><i class="fa-solid fa-people-group"></i> Editor</span>
+          {% endif %}
         </div>
         <h1 class="tf-page-title">{{ work_space_name }}</h1>
-        <p class="tf-page-subtitle">Alterne entre Kanban, Lista ou Calendário e gerencie prazos, etiquetas e subtarefas.</p>
+        <p class="tf-page-subtitle">Alterne entre Kanban, Lista ou Calendário e colabore com sua equipe em tempo real.</p>
       </div>
 
       <div class="d-flex flex-wrap align-items-center gap-2">
-        <button type="button" class="btn btn-tf-ghost d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalManageTags">
-          <i class="fa-solid fa-tags"></i>
-          <span>Etiquetas</span>
+        <button type="button" class="btn btn-tf-ghost d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalManageMembers">
+          <i class="fa-solid fa-users"></i>
+          <span>Membros ({{ participants|length }})</span>
         </button>
+
+        {% if can_edit %}
+          <button type="button" class="btn btn-tf-ghost d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalManageTags">
+            <i class="fa-solid fa-tags"></i>
+            <span>Etiquetas</span>
+          </button>
+        {% endif %}
 
         <div class="dropdown">
           <button class="btn btn-tf-ghost dropdown-toggle d-inline-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -44,10 +56,12 @@
           </ul>
         </div>
 
-        <button type="button" class="btn btn-tf-primary" data-bs-toggle="modal" data-bs-target="#modalAddTask" title="Atalho: N">
-          <i class="fas fa-plus"></i>
-          <span>Nova tarefa</span>
-        </button>
+        {% if can_edit %}
+          <button type="button" class="btn btn-tf-primary" data-bs-toggle="modal" data-bs-target="#modalAddTask" title="Atalho: N">
+            <i class="fas fa-plus"></i>
+            <span>Nova tarefa</span>
+          </button>
+        {% endif %}
       </div>
     </div>
 
@@ -84,19 +98,26 @@
             <option value="{{ tg.id }}">{{ tg.name }}</option>
           {% endfor %}
         </select>
+
+        <select id="kanbanAssigneeFilter" class="form-select form-select-sm" style="width: auto;" aria-label="Filtrar por responsável">
+          <option value="ALL">Todos responsáveis</option>
+          <option value="{{ request.user.id }}">Minhas tarefas</option>
+          <option value="UNASSIGNED">Sem responsável</option>
+          {% for p in participants %}
+            {% if p.id != request.user.id %}
+              <option value="{{ p.id }}">{{ p.get_full_name|default:p.username }}</option>
+            {% endif %}
+          {% endfor %}
+        </select>
       </div>
     </div>
 
     <!-- ==================== VIEW 1: KANBAN ==================== -->
     <div id="viewKanban">
       <div class="tf-kanban-board" id="kanbanBoard">
-        <!-- Column: To do -->
         <section class="tf-kanban-col" data-status="To do">
           <header class="tf-kanban-col-header">
-            <h2 class="tf-kanban-col-title">
-              <span class="tf-status-dot dot-todo"></span>
-              <span>À fazer</span>
-            </h2>
+            <h2 class="tf-kanban-col-title"><span class="tf-status-dot dot-todo"></span><span>À fazer</span></h2>
             <span class="tf-col-count" data-count-for="To do">{{ todo|length }}</span>
           </header>
           <div class="tf-kanban-list" data-dropzone="To do">
@@ -108,13 +129,9 @@
           </div>
         </section>
 
-        <!-- Column: In progress -->
         <section class="tf-kanban-col" data-status="In progress">
           <header class="tf-kanban-col-header">
-            <h2 class="tf-kanban-col-title">
-              <span class="tf-status-dot dot-progress"></span>
-              <span>Em andamento</span>
-            </h2>
+            <h2 class="tf-kanban-col-title"><span class="tf-status-dot dot-progress"></span><span>Em andamento</span></h2>
             <span class="tf-col-count" data-count-for="In progress">{{ in_progress|length }}</span>
           </header>
           <div class="tf-kanban-list" data-dropzone="In progress">
@@ -126,13 +143,9 @@
           </div>
         </section>
 
-        <!-- Column: Paused -->
         <section class="tf-kanban-col" data-status="Paused">
           <header class="tf-kanban-col-header">
-            <h2 class="tf-kanban-col-title">
-              <span class="tf-status-dot dot-paused"></span>
-              <span>Pausadas</span>
-            </h2>
+            <h2 class="tf-kanban-col-title"><span class="tf-status-dot dot-paused"></span><span>Pausadas</span></h2>
             <span class="tf-col-count" data-count-for="Paused">{{ paused|length }}</span>
           </header>
           <div class="tf-kanban-list" data-dropzone="Paused">
@@ -144,13 +157,9 @@
           </div>
         </section>
 
-        <!-- Column: Done -->
         <section class="tf-kanban-col" data-status="Done">
           <header class="tf-kanban-col-header">
-            <h2 class="tf-kanban-col-title">
-              <span class="tf-status-dot dot-done"></span>
-              <span>Concluídas</span>
-            </h2>
+            <h2 class="tf-kanban-col-title"><span class="tf-status-dot dot-done"></span><span>Concluídas</span></h2>
             <span class="tf-col-count" data-count-for="Done">{{ done|length }}</span>
           </header>
           <div class="tf-kanban-list" data-dropzone="Done">
@@ -174,6 +183,7 @@
                 <th class="ps-4 py-3">Tarefa</th>
                 <th class="py-3">Status</th>
                 <th class="py-3">Prioridade</th>
+                <th class="py-3">Responsável</th>
                 <th class="py-3">Prazo</th>
                 <th class="py-3">Etiquetas</th>
                 <th class="py-3">Checklist</th>
@@ -187,11 +197,12 @@
                     data-title="{{ task.title|lower }}"
                     data-description="{{ task.description|default:''|lower }}"
                     data-priority="{{ task.priority }}"
+                    data-assignee-id="{{ task.assignee_id|default:'' }}"
                     data-tag-ids="{% for tg in task.active_tags %}{{ tg.id }}{% if not forloop.last %},{% endif %}{% endfor %}">
                   <td class="ps-4">
                     <div class="fw-semibold">{{ task.title }}</div>
                     {% if task.description %}
-                      <div class="small text-muted text-truncate" style="max-width: 300px;">{{ task.description }}</div>
+                      <div class="small text-muted text-truncate" style="max-width: 260px;">{{ task.description }}</div>
                     {% endif %}
                   </td>
                   <td>
@@ -206,6 +217,13 @@
                     {% elif task.priority == 'Medium' %}<span class="tf-badge tf-badge-medium">Média</span>
                     {% elif task.priority == 'High' %}<span class="tf-badge tf-badge-high">Alta</span>
                     {% elif task.priority == 'Urgent' %}<span class="tf-badge tf-badge-urgent">Urgente</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if task.assignee %}
+                      <span class="small fw-medium">{{ task.assignee.get_full_name|default:task.assignee.username }}</span>
+                    {% else %}
+                      <span class="text-muted small">-</span>
                     {% endif %}
                   </td>
                   <td>
@@ -239,14 +257,16 @@
                     <button type="button" class="tf-icon-btn btn-view" title="Detalhes" onclick="openTaskById('{{ task.id }}', 'detail')">
                       <i class="fa-solid fa-eye"></i>
                     </button>
-                    <button type="button" class="tf-icon-btn btn-edit" title="Editar" onclick="openTaskById('{{ task.id }}', 'edit')">
-                      <i class="fa-solid fa-pen"></i>
-                    </button>
+                    {% if can_edit %}
+                      <button type="button" class="tf-icon-btn btn-edit" title="Editar" onclick="openTaskById('{{ task.id }}', 'edit')">
+                        <i class="fa-solid fa-pen"></i>
+                      </button>
+                    {% endif %}
                   </td>
                 </tr>
               {% empty %}
                 <tr>
-                  <td colspan="7" class="text-center py-5 text-muted">Nenhuma tarefa neste espaço de trabalho.</td>
+                  <td colspan="8" class="text-center py-5 text-muted">Nenhuma tarefa neste espaço de trabalho.</td>
                 </tr>
               {% endfor %}
             </tbody>
@@ -281,7 +301,11 @@
     </div>
   </div>
 
+  <!-- Hidden CSRF for fetch calls even in Viewer mode (for comments) -->
+  <form class="d-none">{% csrf_token %}</form>
+
   <!-- Modal: Nova Tarefa -->
+  {% if can_edit %}
   <div class="modal fade" id="modalAddTask" tabindex="-1" aria-labelledby="modalAddTaskLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content">
@@ -307,7 +331,7 @@
             </div>
 
             <div class="row g-3 mb-3">
-              <div class="col-md-4">
+              <div class="col-md-3">
                 <label for="idPriority" class="form-label">Prioridade</label>
                 <select class="form-select" name="priority" id="idPriority">
                   {% for p in priority %}
@@ -316,7 +340,7 @@
                 </select>
               </div>
 
-              <div class="col-md-4">
+              <div class="col-md-3">
                 <label for="idstatus" class="form-label">Status inicial</label>
                 <select class="form-select" name="status" id="idstatus">
                   {% for s in status %}
@@ -325,9 +349,19 @@
                 </select>
               </div>
 
-              <div class="col-md-4">
-                <label for="idDueDate" class="form-label">Prazo de entrega</label>
+              <div class="col-md-3">
+                <label for="idDueDate" class="form-label">Prazo</label>
                 <input type="date" class="form-control" id="idDueDate" name="due_date" />
+              </div>
+
+              <div class="col-md-3">
+                <label for="idAssignee" class="form-label">Responsável</label>
+                <select class="form-select" name="assignee" id="idAssignee">
+                  <option value="">Não atribuído</option>
+                  {% for p in participants %}
+                    <option value="{{ p.id }}">{{ p.get_full_name|default:p.username }}</option>
+                  {% endfor %}
+                </select>
               </div>
             </div>
 
@@ -356,10 +390,11 @@
       </div>
     </div>
   </div>
+  {% endif %}
 
-  <!-- Modal: Detalhes da Tarefa + Checklist (Subtarefas) -->
+  <!-- Modal: Detalhes da Tarefa + Checklist + Comentários -->
   <div class="modal fade" id="modalDetailTask" tabindex="-1" aria-labelledby="modalDetailTaskLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title" id="modalDetailTaskLabel">
@@ -381,22 +416,26 @@
           <div id="idTagsDetail" class="d-flex flex-wrap gap-1 mb-4"></div>
 
           <div class="row g-3 p-3 rounded-3 mb-4" style="background: var(--tf-surface-subtle); border: 1px solid var(--tf-border);">
-            <div class="col-sm-4">
-              <div class="small text-muted fw-semibold">Espaço de Trabalho</div>
-              <div id="idWorkSpaceDetail" class="fw-semibold mt-1"></div>
+            <div class="col-sm-3">
+              <div class="small text-muted fw-semibold">Espaço</div>
+              <div id="idWorkSpaceDetail" class="fw-semibold mt-1 small"></div>
             </div>
-            <div class="col-sm-4">
+            <div class="col-sm-3">
+              <div class="small text-muted fw-semibold">Responsável</div>
+              <div id="idAssigneeDetail" class="fw-semibold mt-1 small"></div>
+            </div>
+            <div class="col-sm-3">
               <div class="small text-muted fw-semibold">Criado em</div>
-              <div id="idCreatedDetail" class="fw-semibold mt-1"></div>
+              <div id="idCreatedDetail" class="fw-semibold mt-1 small"></div>
             </div>
-            <div class="col-sm-4">
+            <div class="col-sm-3">
               <div class="small text-muted fw-semibold">Concluído em</div>
-              <div id="idDateDetail" class="fw-semibold mt-1"></div>
+              <div id="idDateDetail" class="fw-semibold mt-1 small"></div>
             </div>
           </div>
 
-          <!-- Interactive Subtasks Checklist -->
-          <div class="border-top pt-3">
+          <!-- Subtasks Checklist -->
+          <div class="border-top pt-3 mb-4">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <h6 class="fw-bold mb-0"><i class="fa-regular fa-square-check me-2" style="color: var(--tf-primary);"></i>Checklist de Subtarefas</h6>
               <span class="small fw-semibold text-muted" id="subtaskProgressText">0/0</span>
@@ -407,30 +446,153 @@
 
             <div id="subtaskList" class="d-flex flex-column gap-2 mb-3"></div>
 
-            <form id="formAddSubtask" class="input-group">
-              <input type="text" id="newSubtaskInput" class="form-control" placeholder="Adicionar subtarefa..." required>
-              <button type="submit" class="btn btn-tf-primary">
-                <i class="fa-solid fa-plus"></i> Adicionar
-              </button>
-            </form>
+            {% if can_edit %}
+              <form id="formAddSubtask" class="input-group">
+                <input type="text" id="newSubtaskInput" class="form-control" placeholder="Adicionar subtarefa..." required>
+                <button type="submit" class="btn btn-tf-primary">
+                  <i class="fa-solid fa-plus"></i> Adicionar
+                </button>
+              </form>
+            {% endif %}
           </div>
 
-          <div class="d-flex justify-content-end pt-4">
-            <button type="button" class="btn btn-tf-ghost" data-bs-dismiss="modal">Fechar</button>
+          <!-- Comments Section (all workspace members can comment) -->
+          <div class="border-top pt-3">
+            <h6 class="fw-bold mb-3"><i class="fa-regular fa-comments me-2" style="color: var(--tf-primary);"></i>Comentários</h6>
+            <div id="commentList" class="d-flex flex-column gap-2 mb-3"></div>
+
+            <form id="formAddComment" class="d-flex gap-2">
+              <input type="text" id="newCommentInput" class="form-control" placeholder="Escreva um comentário..." required>
+              <button type="submit" class="btn btn-tf-primary flex-shrink-0">
+                <i class="fa-regular fa-paper-plane"></i> Enviar
+              </button>
+            </form>
           </div>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- Modal: Gerenciar Membros & Convites -->
+  <div class="modal fade" id="modalManageMembers" tabindex="-1" aria-labelledby="modalManageMembersLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalManageMembersLabel">
+            <i class="fa-solid fa-users me-2" style="color: var(--tf-primary);"></i>Membros do Espaço
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+
+        <div class="modal-body">
+          {% if is_owner %}
+            <form method="post" action="{% url 'workspace-invite-create' work_space_id %}" class="mb-4 p-3 rounded-3" style="background: var(--tf-surface-subtle); border: 1px solid var(--tf-border);">
+              {% csrf_token %}
+              <label for="inviteIdentifier" class="form-label fw-bold">Convidar novo membro</label>
+              <div class="row g-2">
+                <div class="col-sm-6">
+                  <input type="text" class="form-control" id="inviteIdentifier" name="identifier"
+                         placeholder="E-mail ou nome de usuário" required>
+                </div>
+                <div class="col-sm-3">
+                  <select class="form-select" name="role">
+                    <option value="editor">Editor</option>
+                    <option value="viewer">Visualizador</option>
+                  </select>
+                </div>
+                <div class="col-sm-3 d-grid">
+                  <button type="submit" class="btn btn-tf-primary">
+                    <i class="fa-regular fa-paper-plane"></i> Convidar
+                  </button>
+                </div>
+              </div>
+              <div class="small text-muted mt-2">O usuário receberá o convite na tela de Espaços de Trabalho para aceitar ou recusar.</div>
+            </form>
+          {% endif %}
+
+          <!-- Active Members List -->
+          <h6 class="fw-bold small text-uppercase text-muted mb-2">Participantes ativos</h6>
+          <div class="d-flex flex-column gap-2 mb-4">
+            <!-- Owner row -->
+            <div class="d-flex justify-content-between align-items-center p-2 rounded border">
+              <div class="d-flex align-items-center gap-2">
+                <span class="tf-avatar">{{ current_workspace.user.first_name|default:current_workspace.user.username|slice:":1"|upper }}</span>
+                <div>
+                  <div class="fw-semibold small">{{ current_workspace.user.get_full_name|default:current_workspace.user.username }}</div>
+                  <div class="text-muted" style="font-size: 0.75rem;">@{{ current_workspace.user.username }}</div>
+                </div>
+              </div>
+              <span class="tf-badge tf-badge-medium">Dono</span>
+            </div>
+
+            {% for m in memberships %}
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 rounded border">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="tf-avatar">{{ m.user.first_name|default:m.user.username|slice:":1"|upper }}</span>
+                  <div>
+                    <div class="fw-semibold small">{{ m.user.get_full_name|default:m.user.username }}</div>
+                    <div class="text-muted" style="font-size: 0.75rem;">@{{ m.user.username }}</div>
+                  </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                  {% if is_owner %}
+                    <form method="post" action="{% url 'workspace-member-role' work_space_id m.id %}" class="d-inline-flex gap-1">
+                      {% csrf_token %}
+                      <select name="role" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                        <option value="editor" {% if m.role == 'editor' %}selected{% endif %}>Editor</option>
+                        <option value="viewer" {% if m.role == 'viewer' %}selected{% endif %}>Visualizador</option>
+                      </select>
+                    </form>
+                    <form method="post" action="{% url 'workspace-member-remove' work_space_id m.id %}" class="d-inline">
+                      {% csrf_token %}
+                      <button type="submit" class="tf-icon-btn btn-delete" title="Remover membro">
+                        <i class="fa-solid fa-user-minus"></i>
+                      </button>
+                    </form>
+                  {% else %}
+                    <span class="tf-badge tf-badge-neutral">{{ m.get_role_display }}</span>
+                    {% if m.user_id == request.user.id %}
+                      <form method="post" action="{% url 'workspace-member-remove' work_space_id m.id %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-tf-ghost btn-sm text-danger">Sair</button>
+                      </form>
+                    {% endif %}
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+
+          {% if is_owner and pending_invites %}
+            <h6 class="fw-bold small text-uppercase text-muted mb-2">Convites pendentes</h6>
+            <div class="d-flex flex-column gap-2">
+              {% for inv in pending_invites %}
+                <div class="d-flex justify-content-between align-items-center p-2 rounded border">
+                  <div>
+                    <div class="fw-semibold small">{{ inv.invited_user.get_full_name|default:inv.invited_user.username }} (@{{ inv.invited_user.username }})</div>
+                    <div class="text-muted" style="font-size: 0.75rem;">Papel: {{ inv.get_role_display }} &middot; Aguardando aceite</div>
+                  </div>
+                  <form method="post" action="{% url 'workspace-invite-cancel' inv.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-tf-ghost btn-sm text-danger">Cancelar</button>
+                  </form>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Atualizar Status -->
-  <div class="modal fade" id="modalUpdateStatusTask" tabindex="-1" aria-labelledby="modalUpdateStatusTaskLabel" aria-hidden="true">
+  {% if can_edit %}
+  <div class="modal fade" id="modalUpdateStatusTask" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title" id="modalUpdateStatusTaskLabel">
-            <i class="fa-solid fa-arrow-right-arrow-left me-2" style="color: var(--tf-primary);"></i>Alterar Status
-          </h5>
+          <h5 class="modal-title"><i class="fa-solid fa-arrow-right-arrow-left me-2" style="color: var(--tf-primary);"></i>Alterar Status</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
         <form id="formUpdateStatusTask" method="post" action="">
@@ -455,13 +617,11 @@
   </div>
 
   <!-- Modal: Editar Tarefa -->
-  <div class="modal fade" id="modalUpdateTask" tabindex="-1" aria-labelledby="modalUpdateTaskLabel" aria-hidden="true">
+  <div class="modal fade" id="modalUpdateTask" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title" id="modalUpdateTaskLabel">
-            <i class="fa-solid fa-pen-to-square me-2" style="color: var(--tf-primary);"></i>Editar Tarefa
-          </h5>
+          <h5 class="modal-title"><i class="fa-solid fa-pen-to-square me-2" style="color: var(--tf-primary);"></i>Editar Tarefa</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
@@ -480,7 +640,7 @@
             </div>
 
             <div class="row g-3 mb-3">
-              <div class="col-md-4">
+              <div class="col-md-3">
                 <label for="idPriorityUpdate" class="form-label">Prioridade</label>
                 <select class="form-select" name="priority_update" id="idPriorityUpdate">
                   {% for p in priority %}
@@ -489,7 +649,7 @@
                 </select>
               </div>
 
-              <div class="col-md-4">
+              <div class="col-md-3">
                 <label for="idstatusUpdate" class="form-label">Status</label>
                 <select class="form-select" name="status_update" id="idstatusUpdate">
                   {% for s in status %}
@@ -498,9 +658,19 @@
                 </select>
               </div>
 
-              <div class="col-md-4">
-                <label for="idDueDateUpdate" class="form-label">Prazo de entrega</label>
+              <div class="col-md-3">
+                <label for="idDueDateUpdate" class="form-label">Prazo</label>
                 <input type="date" class="form-control" id="idDueDateUpdate" name="due_date_update" />
+              </div>
+
+              <div class="col-md-3">
+                <label for="idAssigneeUpdate" class="form-label">Responsável</label>
+                <select class="form-select" name="assignee_update" id="idAssigneeUpdate">
+                  <option value="">Não atribuído</option>
+                  {% for p in participants %}
+                    <option value="{{ p.id }}">{{ p.get_full_name|default:p.username }}</option>
+                  {% endfor %}
+                </select>
               </div>
             </div>
 
@@ -529,13 +699,11 @@
   </div>
 
   <!-- Modal: Gerenciar Etiquetas -->
-  <div class="modal fade" id="modalManageTags" tabindex="-1" aria-labelledby="modalManageTagsLabel" aria-hidden="true">
+  <div class="modal fade" id="modalManageTags" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title" id="modalManageTagsLabel">
-            <i class="fa-solid fa-tags me-2" style="color: var(--tf-primary);"></i>Etiquetas do Espaço
-          </h5>
+          <h5 class="modal-title"><i class="fa-solid fa-tags me-2" style="color: var(--tf-primary);"></i>Etiquetas do Espaço</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
 
@@ -585,10 +753,12 @@
       </div>
     </div>
   </div>
+  {% endif %}
 {% endblock %}
 
 {% block extra_js %}
   <script>
+    const CAN_EDIT = {{ can_edit|yesno:'true,false' }};
     const PRIORITY_BADGES = {
       Low: { text: 'Prioridade: Baixa', cls: 'tf-badge tf-badge-low' },
       Medium: { text: 'Prioridade: Média', cls: 'tf-badge tf-badge-medium' },
@@ -622,7 +792,7 @@
       if (btn) btn.click();
     }
 
-    // ---- Task Details + Live Subtasks Checklist ----
+    // ---- Subtasks Checklist ----
     function renderSubtasksUI(payload) {
       const list = document.getElementById('subtaskList');
       const progressText = document.getElementById('subtaskProgressText');
@@ -635,7 +805,6 @@
       progressText.textContent = `${done}/${total}`;
       progressBar.style.width = `${pct}%`;
 
-      // Update Kanban card & List row badges live
       if (currentDetailTaskId) {
         const cardBadge = document.querySelector(`[data-subtask-badge="${currentDetailTaskId}"]`);
         if (cardBadge) {
@@ -646,9 +815,7 @@
         }
         const listBadge = document.querySelector(`[data-subtask-badge-list="${currentDetailTaskId}"]`);
         if (listBadge) {
-          listBadge.innerHTML = total > 0
-            ? `<i class="fa-regular fa-square-check"></i> ${done}/${total}`
-            : '-';
+          listBadge.innerHTML = total > 0 ? `<i class="fa-regular fa-square-check"></i> ${done}/${total}` : '-';
         }
       }
 
@@ -667,13 +834,14 @@
 
         const left = document.createElement('label');
         left.className = 'd-flex align-items-center gap-2 mb-0 flex-grow-1';
-        left.style.cursor = 'pointer';
+        left.style.cursor = CAN_EDIT ? 'pointer' : 'default';
 
         const cb = document.createElement('input');
         cb.type = 'checkbox';
         cb.className = 'form-check-input m-0';
         cb.checked = st.is_completed;
-        cb.addEventListener('change', () => toggleSubtask(st.id));
+        cb.disabled = !CAN_EDIT;
+        if (CAN_EDIT) cb.addEventListener('change', () => toggleSubtask(st.id));
 
         const text = document.createElement('span');
         text.className = 'tf-checklist-label small fw-medium';
@@ -681,16 +849,18 @@
 
         left.appendChild(cb);
         left.appendChild(text);
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'tf-icon-btn btn-delete';
-        delBtn.title = 'Remover subtarefa';
-        delBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
-        delBtn.addEventListener('click', () => deleteSubtask(st.id));
-
         row.appendChild(left);
-        row.appendChild(delBtn);
+
+        if (CAN_EDIT) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'tf-icon-btn btn-delete';
+          delBtn.title = 'Remover subtarefa';
+          delBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+          delBtn.addEventListener('click', () => deleteSubtask(st.id));
+          row.appendChild(delBtn);
+        }
+
         list.appendChild(row);
       });
     }
@@ -701,8 +871,7 @@
       try {
         const res = await fetch(`/tasks/${taskId}/subtasks/`);
         if (!res.ok) throw new Error();
-        const data = await res.json();
-        renderSubtasksUI(data);
+        renderSubtasksUI(await res.json());
       } catch (_) {
         list.innerHTML = '<div class="small text-danger">Erro ao carregar subtarefas.</div>';
       }
@@ -724,22 +893,130 @@
       if (res.ok) renderSubtasksUI(await res.json());
     }
 
-    document.getElementById('formAddSubtask').addEventListener('submit', async (e) => {
+    const formAddSubtask = document.getElementById('formAddSubtask');
+    if (formAddSubtask) {
+      formAddSubtask.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('newSubtaskInput');
+        const title = input.value.trim();
+        if (!title || !currentDetailTaskId) return;
+
+        const formData = new FormData();
+        formData.append('title', title);
+        const res = await fetch(`/tasks/${currentDetailTaskId}/subtasks/`, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': getCsrfToken() },
+          body: formData
+        });
+        if (res.ok) {
+          input.value = '';
+          renderSubtasksUI(await res.json());
+        }
+      });
+    }
+
+    // ---- Comments ----
+    function renderCommentsUI(payload) {
+      const list = document.getElementById('commentList');
+      list.innerHTML = '';
+      if (!payload.comments || payload.comments.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'small text-muted';
+        empty.textContent = 'Nenhum comentário ainda. Seja o primeiro a comentar!';
+        list.appendChild(empty);
+        return;
+      }
+
+      payload.comments.forEach((c) => {
+        const card = document.createElement('div');
+        card.className = 'p-2 px-3 rounded-3';
+        card.style.background = 'var(--tf-surface-subtle)';
+        card.style.border = '1px solid var(--tf-border)';
+
+        const header = document.createElement('div');
+        header.className = 'd-flex justify-content-between align-items-center mb-1';
+
+        const authorWrap = document.createElement('div');
+        authorWrap.className = 'd-flex align-items-center gap-2';
+
+        const avatar = document.createElement('span');
+        avatar.className = 'tf-avatar';
+        avatar.style.width = '22px';
+        avatar.style.height = '22px';
+        avatar.style.fontSize = '0.65rem';
+        avatar.textContent = c.author_initial;
+
+        const name = document.createElement('strong');
+        name.className = 'small';
+        name.textContent = c.author_name;
+
+        const time = document.createElement('span');
+        time.className = 'text-muted';
+        time.style.fontSize = '0.72rem';
+        time.textContent = c.created_at;
+
+        authorWrap.appendChild(avatar);
+        authorWrap.appendChild(name);
+        authorWrap.appendChild(time);
+        header.appendChild(authorWrap);
+
+        if (c.can_delete) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'tf-icon-btn btn-delete';
+          delBtn.title = 'Excluir comentário';
+          delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+          delBtn.addEventListener('click', () => deleteComment(c.id));
+          header.appendChild(delBtn);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'small';
+        body.style.whiteSpace = 'pre-wrap';
+        body.textContent = c.content;
+
+        card.appendChild(header);
+        card.appendChild(body);
+        list.appendChild(card);
+      });
+    }
+
+    async function loadComments(taskId) {
+      const list = document.getElementById('commentList');
+      list.innerHTML = '<div class="small text-muted"><i class="fa-solid fa-spinner fa-spin me-1"></i>Carregando...</div>';
+      try {
+        const res = await fetch(`/tasks/${taskId}/comments/`);
+        if (!res.ok) throw new Error();
+        renderCommentsUI(await res.json());
+      } catch (_) {
+        list.innerHTML = '<div class="small text-danger">Erro ao carregar comentários.</div>';
+      }
+    }
+
+    async function deleteComment(commentId) {
+      const res = await fetch(`/tasks/comments/${commentId}/delete/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCsrfToken() }
+      });
+      if (res.ok) renderCommentsUI(await res.json());
+    }
+
+    document.getElementById('formAddComment').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const input = document.getElementById('newSubtaskInput');
-      const title = input.value.trim();
-      if (!title || !currentDetailTaskId) return;
+      const input = document.getElementById('newCommentInput');
+      const content = input.value.trim();
+      if (!content || !currentDetailTaskId) return;
 
       const formData = new FormData();
-      formData.append('title', title);
-      const res = await fetch(`/tasks/${currentDetailTaskId}/subtasks/`, {
+      formData.append('content', content);
+      const res = await fetch(`/tasks/${currentDetailTaskId}/comments/`, {
         method: 'POST',
         headers: { 'X-CSRFToken': getCsrfToken() },
         body: formData
       });
       if (res.ok) {
         input.value = '';
-        renderSubtasksUI(await res.json());
+        renderCommentsUI(await res.json());
       }
     });
 
@@ -750,6 +1027,7 @@
       document.getElementById('idTitleDetail').textContent = data.title || '';
       document.getElementById('idDescriptionDetail').textContent = data.description || 'Sem descrição informada.';
       document.getElementById('idWorkSpaceDetail').textContent = data.workspace || '';
+      document.getElementById('idAssigneeDetail').textContent = data.assigneeName || 'Não atribuído';
       document.getElementById('idDateDetail').textContent = data.completed || 'Não concluído';
       document.getElementById('idCreatedDetail').textContent = data.created || '';
 
@@ -789,10 +1067,12 @@
       }
 
       loadSubtasks(currentDetailTaskId);
+      loadComments(currentDetailTaskId);
       bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDetailTask')).show();
     }
 
     function updateStatusTask(button) {
+      if (!CAN_EDIT) return;
       const data = getCardData(button);
       document.getElementById('taskStatusSelect').value = data.status;
       document.getElementById('formUpdateStatusTask').action = `/tasks/${data.taskId}/status/update/`;
@@ -800,12 +1080,14 @@
     }
 
     function updateTask(button) {
+      if (!CAN_EDIT) return;
       const data = getCardData(button);
       document.getElementById('idTitleUpdate').value = data.title || '';
       document.getElementById('idDescriptionUpdate').value = data.description || '';
       document.getElementById('idPriorityUpdate').value = data.priority || 'Medium';
       document.getElementById('idstatusUpdate').value = data.status || 'To do';
       document.getElementById('idDueDateUpdate').value = data.dueDate || '';
+      document.getElementById('idAssigneeUpdate').value = data.assigneeId || '';
 
       const selectedTagIds = new Set((data.tagIds || '').split(',').filter(Boolean));
       document.querySelectorAll('.update-tag-checkbox').forEach((cb) => {
@@ -818,6 +1100,7 @@
 
     function confirmDelete(event, button) {
       event.preventDefault();
+      if (!CAN_EDIT) return;
       Swal.fire({
         title: 'Excluir tarefa?',
         text: 'Você realmente deseja remover esta tarefa?',
@@ -828,13 +1111,11 @@
         confirmButtonText: 'Sim, excluir',
         cancelButtonText: 'Cancelar'
       }).then((result) => {
-        if (result.isConfirmed) {
-          button.closest('form').submit();
-        }
+        if (result.isConfirmed) button.closest('form').submit();
       });
     }
 
-    // ---- View Switcher (Kanban / List / Calendar) ----
+    // ---- View Switcher ----
     (function () {
       const views = {
         kanban: document.getElementById('viewKanban'),
@@ -946,56 +1227,51 @@
       }
     }
 
-    document.getElementById('calPrevBtn').addEventListener('click', () => {
-      calCurrent.setMonth(calCurrent.getMonth() - 1);
-      renderCalendar();
-    });
-    document.getElementById('calNextBtn').addEventListener('click', () => {
-      calCurrent.setMonth(calCurrent.getMonth() + 1);
-      renderCalendar();
-    });
-    document.getElementById('calTodayBtn').addEventListener('click', () => {
-      calCurrent = new Date();
-      calCurrent.setDate(1);
-      renderCalendar();
-    });
+    document.getElementById('calPrevBtn').addEventListener('click', () => { calCurrent.setMonth(calCurrent.getMonth() - 1); renderCalendar(); });
+    document.getElementById('calNextBtn').addEventListener('click', () => { calCurrent.setMonth(calCurrent.getMonth() + 1); renderCalendar(); });
+    document.getElementById('calTodayBtn').addEventListener('click', () => { calCurrent = new Date(); calCurrent.setDate(1); renderCalendar(); });
 
-    // ---- Live Search, Priority & Tag Filter (Kanban + List) ----
+    // ---- Live Search, Priority, Tag & Assignee Filter ----
     (function () {
       const searchInput = document.getElementById('kanbanSearch');
       const prioritySelect = document.getElementById('kanbanPriorityFilter');
       const tagSelect = document.getElementById('kanbanTagFilter');
+      const assigneeSelect = document.getElementById('kanbanAssigneeFilter');
 
       function applyFilters() {
         const query = (searchInput.value || '').trim().toLowerCase();
         const selectedPriority = prioritySelect.value;
         const selectedTag = tagSelect.value;
+        const selectedAssignee = assigneeSelect.value;
 
         const matchElement = (el) => {
           const title = (el.dataset.title || '').toLowerCase();
           const desc = (el.dataset.description || '').toLowerCase();
           const tagIds = (el.dataset.tagIds || '').split(',').filter(Boolean);
+          const assigneeId = el.dataset.assigneeId || '';
+
           const matchesText = !query || title.includes(query) || desc.includes(query);
           const matchesPriority = selectedPriority === 'ALL' || el.dataset.priority === selectedPriority;
           const matchesTag = selectedTag === 'ALL' || tagIds.includes(selectedTag);
-          return matchesText && matchesPriority && matchesTag;
+          const matchesAssignee =
+            selectedAssignee === 'ALL' ||
+            (selectedAssignee === 'UNASSIGNED' ? !assigneeId : assigneeId === selectedAssignee);
+
+          return matchesText && matchesPriority && matchesTag && matchesAssignee;
         };
 
-        document.querySelectorAll('.tf-task-card').forEach((card) => {
-          card.classList.toggle('d-none', !matchElement(card));
-        });
-        document.querySelectorAll('.tf-list-row').forEach((row) => {
-          row.classList.toggle('d-none', !matchElement(row));
-        });
+        document.querySelectorAll('.tf-task-card').forEach((card) => card.classList.toggle('d-none', !matchElement(card)));
+        document.querySelectorAll('.tf-list-row').forEach((row) => row.classList.toggle('d-none', !matchElement(row)));
       }
 
       searchInput.addEventListener('input', applyFilters);
       prioritySelect.addEventListener('change', applyFilters);
       tagSelect.addEventListener('change', applyFilters);
+      assigneeSelect.addEventListener('change', applyFilters);
     })();
 
-    // ---- Drag & Drop between Kanban columns ----
-    (function () {
+    // ---- Drag & Drop (only when CAN_EDIT) ----
+    if (CAN_EDIT) {
       let draggedCard = null;
 
       function refreshColumnCounts() {
@@ -1082,6 +1358,6 @@
           }
         });
       });
-    })();
+    }
   </script>
 {% endblock extra_js %}

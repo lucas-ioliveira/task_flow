@@ -1,5 +1,5 @@
 <div class="tf-task-card priority-{{ task.priority }}"
-     draggable="true"
+     draggable="{% if can_edit %}true{% else %}false{% endif %}"
      data-task-id="{{ task.id }}"
      data-title="{{ task.title }}"
      data-description="{{ task.description|default:'' }}"
@@ -12,6 +12,8 @@
      data-due-display="{{ task.due_date|date:'d/m/Y'|default:'Sem prazo' }}"
      data-overdue="{{ task.is_overdue|yesno:'true,false' }}"
      data-due-today="{{ task.is_due_today|yesno:'true,false' }}"
+     data-assignee-id="{{ task.assignee_id|default:'' }}"
+     data-assignee-name="{% if task.assignee %}{{ task.assignee.get_full_name|default:task.assignee.username }}{% else %}Não atribuído{% endif %}"
      data-tag-ids="{% for tg in task.active_tags %}{{ tg.id }}{% if not forloop.last %},{% endif %}{% endfor %}"
      data-tag-names="{% for tg in task.active_tags %}{{ tg.name }}|{{ tg.color }}{% if not forloop.last %};{% endif %}{% endfor %}">
 
@@ -63,9 +65,19 @@
 
   <div class="tf-task-footer">
     <div class="d-inline-flex align-items-center gap-2">
-      <span class="text-muted" style="font-size: 0.72rem;" title="Arraste para mover de coluna">
-        <i class="fa-solid fa-grip-vertical opacity-50"></i>
-      </span>
+      {% if can_edit %}
+        <span class="text-muted" style="font-size: 0.72rem;" title="Arraste para mover de coluna">
+          <i class="fa-solid fa-grip-vertical opacity-50"></i>
+        </span>
+      {% endif %}
+
+      {% if task.assignee %}
+        <span class="tf-avatar" style="width: 24px; height: 24px; font-size: 0.68rem;"
+              title="Responsável: {{ task.assignee.get_full_name|default:task.assignee.username }}">
+          {{ task.assignee.first_name|default:task.assignee.username|slice:":1"|upper }}
+        </span>
+      {% endif %}
+
       <span class="tf-subtask-pill {% if task.subtasks_total > 0 and task.subtasks_done == task.subtasks_total %}all-done{% endif %} {% if task.subtasks_total == 0 %}d-none{% endif %}"
             data-subtask-badge="{{ task.id }}"
             title="Subtarefas concluídas">
@@ -77,38 +89,40 @@
     <div class="tf-task-actions">
       <button type="button"
         class="tf-icon-btn btn-view"
-        title="Detalhes e Checklist"
+        title="Detalhes, Checklist e Comentários"
         aria-label="Ver detalhes da tarefa"
         onclick="detalhesTask(this)">
         <i class="fa-solid fa-eye"></i>
       </button>
 
-      <button type="button"
-        class="tf-icon-btn btn-status"
-        title="Alterar status"
-        aria-label="Alterar status da tarefa"
-        onclick="updateStatusTask(this)">
-        <i class="fa-solid fa-arrow-right-arrow-left"></i>
-      </button>
-
-      <button type="button"
-        class="tf-icon-btn btn-edit"
-        title="Editar"
-        aria-label="Editar tarefa"
-        onclick="updateTask(this)">
-        <i class="fa-solid fa-pen"></i>
-      </button>
-
-      <form method="POST" class="d-inline-flex" action="{% url 'task-delete' task.id %}">
-        {% csrf_token %}
+      {% if can_edit %}
         <button type="button"
-          class="tf-icon-btn btn-delete"
-          title="Excluir"
-          aria-label="Excluir tarefa"
-          onclick="confirmDelete(event, this)">
-          <i class="fa-solid fa-trash"></i>
+          class="tf-icon-btn btn-status"
+          title="Alterar status"
+          aria-label="Alterar status da tarefa"
+          onclick="updateStatusTask(this)">
+          <i class="fa-solid fa-arrow-right-arrow-left"></i>
         </button>
-      </form>
+
+        <button type="button"
+          class="tf-icon-btn btn-edit"
+          title="Editar"
+          aria-label="Editar tarefa"
+          onclick="updateTask(this)">
+          <i class="fa-solid fa-pen"></i>
+        </button>
+
+        <form method="POST" class="d-inline-flex" action="{% url 'task-delete' task.id %}">
+          {% csrf_token %}
+          <button type="button"
+            class="tf-icon-btn btn-delete"
+            title="Excluir"
+            aria-label="Excluir tarefa"
+            onclick="confirmDelete(event, this)">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </form>
+      {% endif %}
     </div>
   </div>
 </div>

@@ -162,3 +162,75 @@ class TaskTests(TestCase):
         self.client.force_login(self.attacker)
         self.assertEqual(self.client.get(reverse('tasks-export-csv', args=[self.ws.id])).status_code, 404)
         self.assertEqual(self.client.get(reverse('tasks-export-pdf', args=[self.ws.id])).status_code, 404)
+
+    def test_shared_workspace_editor_and_viewer_permissions_and_comments(self):
+        from workspace.models import WorkspaceMember
+
+        editor = User.objects.create_user(username='ws_editor', password='Password123!')
+        viewer = User.objects.create_user(username='ws_viewer', password='Password123!')
+        WorkspaceMember.objects.create(work_space=self.ws, user=editor, role=WorkspaceMember.ROLE_EDITOR)
+        WorkspaceMember.objects.create(work_space=self.ws, user=viewer, role=WorkspaceMember.ROLE_VIEWER)
+
+        # Editor can view Kanban, create task assigned to viewer, and comment
+        self.client.force_login(editor)
+        self.assertEqual(self.client.get(reverse('tasks', args=[self.ws.id])).status_code, 200)
+        self.client.post(
+            reverse('task-create'),
+            {
+                'work_space_id': self.ws.id,
+                'title': 'Tarefa Colaborativa',
+                'description': 'Criada pelo editor',
+                'status': 'To do',
+                'priority': 'Medium',
+                'assignee': str(viewer.id),
+            },
+        )
+        collab_task = Task.objects.get(title='Tarefa Colaborativa')
+        self.assertEqual(collab_task.assignee_id, viewer.id)
+
+        # Viewer can view Kanban, export CSV, and post a comment
+        self.client.force_login(viewer)
+        self.assertEqual(self.client.get(reverse('tasks', args=[self.ws.id])).status_code, 200)
+        self.assertEqual(self.client.get(reverse('tasks-export-csv', args=[self.ws.id])).status_code, 200)
+
+        comment_resp = self.client.post(
+            reverse('comment-list-create', args=[collab_task.id]),
+            {'content': 'Revisado pelo visualizador!'},
+        )
+        self.assertEqual(comment_resp.status_code, 201)
+        comment_id = comment_resp.json()['comments'][0]['id']
+
+        # Viewer gets 403 when trying to create, edit, move, or delete tasks/subtasks
+        create_resp = self.client.post(
+            reverse('task-create'),
+            {
+                'work_space_id': self.ws.id,
+                'title': 'Proibida',
+                'status': 'To do',
+                'priority': 'Low',
+            },
+        )
+        self.assertEqual(create_resp.status_code, 403)
+        self.assertEqual(
+            self.client.post(
+                reverse('task-update-status', args=[collab_task.id]),
+                {'task_status_update': 'Done'},
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse('subtask-list-create', args=[collab_task.id]),
+                {'title': 'Sub proibida'},
+            ).status_code,
+            403,
+        )
+
+        # Editor cannot delete viewer's comment (403), but owner can (200)
+        self.client.force_login(editor)
+        self.assertEqual(self.client.post(reverse('comment-delete', args=[comment_id])).status_code, 403)
+
+        self.client.force_login(self.owner)
+        del_resp = self.client.post(reverse('comment-delete', args=[comment_id]))
+        self.assertEqual(del_resp.status_code, 200)
+        self.assertEqual(len(del_resp.json()['comments']), 0)

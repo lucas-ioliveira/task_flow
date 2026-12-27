@@ -10,7 +10,7 @@ from django.views import View
 
 from tasks.models import Task
 from tasks.repository import TaskRepository
-from workspace.models import WorkSpace
+from workspace.repository import WorkSpaceRepository
 
 
 @method_decorator(login_required, name='dispatch')
@@ -22,6 +22,7 @@ class DashboardView(View):
 
         status_counts = TaskRepository.get_task_counts_by_status(user)
         due_counts = TaskRepository.get_overdue_and_today_counts(user)
+        pending_invites_count = WorkSpaceRepository.get_pending_invites_for_user(user).count()
 
         priority_data = TaskRepository.get_tasks_grouped_by_priority(user)
         priority_labels = [item['priority'] for item in priority_data]
@@ -38,6 +39,7 @@ class DashboardView(View):
             'paused_count': status_counts['Paused'],
             'overdue_count': due_counts['overdue'],
             'due_today_count': due_counts['due_today'],
+            'pending_invites_count': pending_invites_count,
             'priority_labels': json.dumps(priority_labels),
             'priority_values': json.dumps(priority_values),
             'workspace_labels': json.dumps(workspace_labels),
@@ -48,14 +50,15 @@ class DashboardView(View):
 
 @method_decorator(login_required, name='dispatch')
 class GlobalSearchView(View):
-    """JSON search endpoint powering the Ctrl+K Command Palette."""
+    """JSON search endpoint powering the Ctrl+K Command Palette across owned & shared workspaces."""
 
     def get(self, request):
         query = (request.GET.get('q') or '').strip()
 
-        ws_qs = WorkSpace.objects.filter(user=request.user, active=True)
+        ws_qs = WorkSpaceRepository.get_all_work_space(request.user)
+        accessible_ids = ws_qs.values_list('id', flat=True)
         task_qs = Task.objects.filter(
-            user=request.user,
+            work_space_id__in=accessible_ids,
             active=True,
             work_space__active=True,
         ).select_related('work_space')

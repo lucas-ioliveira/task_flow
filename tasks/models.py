@@ -39,6 +39,14 @@ class Task(Base):
         ('Urgent', 'Urgente'),
     )
     user = models.ForeignKey(User, verbose_name='Usuário', on_delete=models.CASCADE)
+    assignee = models.ForeignKey(
+        User,
+        verbose_name='Responsável',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='assigned_tasks',
+    )
     title = models.CharField(max_length=255, verbose_name='Título')
     description = models.TextField(verbose_name='Descrição', null=True, blank=True)
     work_space = models.ForeignKey(WorkSpace, on_delete=models.CASCADE)
@@ -98,3 +106,27 @@ class SubTask(Base):
 
     def __str__(self):
         return f"{self.title} ({'OK' if self.is_completed else 'Pendente'})"
+
+
+class TaskComment(Base):
+    task = models.ForeignKey(
+        Task,
+        on_delete=models.CASCADE,
+        related_name='comments',
+        verbose_name='Tarefa',
+    )
+    author = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='task_comments',
+        verbose_name='Autor',
+    )
+    content = models.TextField(verbose_name='Comentário')
+
+    class Meta:
+        verbose_name = 'Comentário'
+        verbose_name_plural = 'Comentários'
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f"{self.author.username} em {self.task.title}"

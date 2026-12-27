@@ -25,6 +25,22 @@
         </div>
       </div>
 
+      <!-- Pending Invites Banner -->
+      {% if pending_invites_count > 0 %}
+        <div class="tf-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="border-left: 4px solid var(--tf-primary);">
+          <div class="d-flex align-items-center gap-3">
+            <div class="tf-workspace-icon flex-shrink-0">
+              <i class="fa-solid fa-envelope-open-text"></i>
+            </div>
+            <div>
+              <div class="fw-bold">Você tem {{ pending_invites_count }} convite(s) pendente(s)!</div>
+              <div class="small text-muted">Aceite ou recuse convites para colaborar em espaços de trabalho compartilhados.</div>
+            </div>
+          </div>
+          <a href="{% url 'work-space' %}" class="btn btn-tf-primary btn-sm">Ver convites</a>
+        </div>
+      {% endif %}
+
       <!-- KPI Cards -->
       <div class="row g-4 mb-4">
         <div class="col-xl-3 col-sm-6">

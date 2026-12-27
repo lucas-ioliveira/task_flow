@@ -11,7 +11,7 @@
       <div class="tf-page-header">
         <div>
           <h1 class="tf-page-title">Espaços de Trabalho</h1>
-          <p class="tf-page-subtitle">Organize seus projetos e acesse o quadro Kanban de cada espaço.</p>
+          <p class="tf-page-subtitle">Gerencie seus projetos próprios e colabore em espaços compartilhados com sua equipe.</p>
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -28,53 +28,117 @@
         </div>
       </div>
 
+      <!-- Pending Invites Section -->
+      {% if pending_invites %}
+        <div class="tf-card p-4 mb-4" style="border-left: 4px solid var(--tf-primary);">
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <i class="fa-solid fa-envelope-open-text" style="color: var(--tf-primary);"></i>
+            <h5 class="mb-0 fw-bold fs-6">Convites Pendentes ({{ pending_invites|length }})</h5>
+          </div>
+          <div class="d-flex flex-column gap-2">
+            {% for inv in pending_invites %}
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 p-3 rounded-3" style="background: var(--tf-surface-subtle); border: 1px solid var(--tf-border);">
+                <div>
+                  <div class="fw-bold">{{ inv.work_space.title }}</div>
+                  <div class="small text-muted">
+                    Convidado por <strong>{{ inv.invited_by.get_full_name|default:inv.invited_by.username }}</strong>
+                    &middot; Papel: <span class="tf-badge tf-badge-medium">{{ inv.get_role_display }}</span>
+                  </div>
+                </div>
+                <div class="d-flex gap-2">
+                  <form method="post" action="{% url 'workspace-invite-accept' inv.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-tf-primary btn-sm">
+                      <i class="fa-solid fa-check"></i> Aceitar
+                    </button>
+                  </form>
+                  <form method="post" action="{% url 'workspace-invite-decline' inv.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-tf-ghost btn-sm text-danger">
+                      <i class="fa-solid fa-xmark"></i> Recusar
+                    </button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
       <!-- Workspace Grid -->
       {% if work_space %}
         <div class="row g-4" id="workspaceGrid">
           {% for work in work_space %}
             <div class="col-xl-4 col-md-6 workspace-item" data-title="{{ work.title|lower }}">
               <div class="tf-card tf-card-interactive h-100 p-4 d-flex flex-column">
-                <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+                <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
                   <div class="d-flex align-items-center gap-3 overflow-hidden">
                     <div class="tf-workspace-icon flex-shrink-0">
-                      <i class="fa-solid fa-briefcase"></i>
+                      <i class="fa-solid {% if work.is_owner %}fa-briefcase{% else %}fa-people-group{% endif %}"></i>
                     </div>
                     <div class="overflow-hidden">
                       <h5 class="mb-1 fw-bold text-truncate" title="{{ work.title }}">{{ work.title }}</h5>
                       <div class="small text-muted">
-                        <i class="fa-regular fa-calendar me-1"></i>Criado em {{ work.created_at|date:"d/m/Y" }}
+                        {% if work.is_owner %}
+                          <i class="fa-regular fa-calendar me-1"></i>Criado em {{ work.created_at|date:"d/m/Y" }}
+                        {% else %}
+                          <i class="fa-regular fa-user me-1"></i>Dono: {{ work.user.get_full_name|default:work.user.username }}
+                        {% endif %}
                       </div>
                     </div>
                   </div>
                 </div>
 
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                  <span class="tf-badge tf-badge-neutral">
+                    <i class="fa-solid fa-users"></i> {{ work.member_count }} membro(s)
+                  </span>
+                  {% if not work.is_owner %}
+                    <span class="tf-badge tf-badge-medium">
+                      Compartilhado &middot; {% if work.user_role == 'editor' %}Editor{% else %}Visualizador{% endif %}
+                    </span>
+                  {% endif %}
+                </div>
+
                 <div class="mt-auto pt-3 border-top d-flex align-items-center justify-content-between gap-2">
                   <a class="btn btn-tf-primary btn-sm px-3" href="{% url 'tasks' work.id %}">
                     <i class="fa-solid fa-table-columns"></i>
-                    <span>Abrir Kanban</span>
+                    <span>Abrir Quadro</span>
                   </a>
 
                   <div class="d-inline-flex align-items-center gap-1">
-                    <button type="button"
-                      class="tf-icon-btn btn-edit"
-                      title="Renomear espaço"
-                      aria-label="Editar espaço de trabalho"
-                      data-id="{{ work.id }}"
-                      data-title="{{ work.title }}"
-                      onclick="editarWorkSpace(this)">
-                      <i class="fa-solid fa-pen"></i>
-                    </button>
-
-                    <form method="POST" class="d-inline-flex" action="{% url 'work-space-delete' work.id %}">
-                      {% csrf_token %}
+                    {% if work.is_owner %}
                       <button type="button"
-                        class="tf-icon-btn btn-delete"
-                        title="Excluir espaço"
-                        aria-label="Excluir espaço de trabalho"
-                        onclick="confirmDelete(event, this)">
-                        <i class="fa-solid fa-trash"></i>
+                        class="tf-icon-btn btn-edit"
+                        title="Renomear espaço"
+                        aria-label="Editar espaço de trabalho"
+                        data-id="{{ work.id }}"
+                        data-title="{{ work.title }}"
+                        onclick="editarWorkSpace(this)">
+                        <i class="fa-solid fa-pen"></i>
                       </button>
-                    </form>
+
+                      <form method="POST" class="d-inline-flex" action="{% url 'work-space-delete' work.id %}">
+                        {% csrf_token %}
+                        <button type="button"
+                          class="tf-icon-btn btn-delete"
+                          title="Excluir espaço"
+                          aria-label="Excluir espaço de trabalho"
+                          onclick="confirmDelete(event, this)">
+                          <i class="fa-solid fa-trash"></i>
+                        </button>
+                      </form>
+                    {% elif work.my_membership_id %}
+                      <form method="POST" class="d-inline-flex" action="{% url 'workspace-member-remove' work.id work.my_membership_id %}">
+                        {% csrf_token %}
+                        <button type="button"
+                          class="btn btn-tf-ghost btn-sm text-danger"
+                          title="Sair do espaço compartilhado"
+                          onclick="confirmLeave(event, this)">
+                          <i class="fa-solid fa-right-from-bracket"></i> Sair
+                        </button>
+                      </form>
+                    {% endif %}
                   </div>
                 </div>
               </div>
@@ -95,7 +159,7 @@
             <i class="fa-solid fa-folder-open"></i>
           </div>
           <h5 class="fw-bold mb-1">Você ainda não tem espaços de trabalho</h5>
-          <p class="text-muted mb-4">Crie seu primeiro espaço para começar a organizar suas tarefas em um quadro Kanban.</p>
+          <p class="text-muted mb-4">Crie seu primeiro espaço ou aceite um convite para começar a organizar tarefas.</p>
           <button type="button" class="btn btn-tf-primary" data-bs-toggle="modal" data-bs-target="#modalAddWorkSpace">
             <i class="fas fa-plus"></i>
             <span>Criar primeiro espaço</span>
@@ -185,7 +249,7 @@
 
       Swal.fire({
         title: 'Excluir espaço de trabalho?',
-        text: 'Este espaço e suas tarefas deixarão de aparecer no seu painel.',
+        text: 'Este espaço e suas tarefas deixarão de aparecer para você e todos os membros.',
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#ef4444',
@@ -199,7 +263,25 @@
       });
     }
 
-    // Live workspace search filter
+    function confirmLeave(event, button) {
+      event.preventDefault();
+
+      Swal.fire({
+        title: 'Sair deste espaço?',
+        text: 'Você perderá o acesso a este espaço compartilhado até ser convidado novamente.',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Sim, sair',
+        cancelButtonText: 'Cancelar'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          button.closest('form').submit();
+        }
+      });
+    }
+
     const searchInput = document.getElementById('workspaceSearch');
     if (searchInput) {
       searchInput.addEventListener('input', function () {
